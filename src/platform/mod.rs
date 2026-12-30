@@ -6,8 +6,8 @@ pub mod zorder;
 
 pub use instance::SingleInstance;
 pub use system::{
-    default_top_right_position, ensure_on_screen, is_autostart_enabled, is_system_dark_mode,
-    set_autostart_enabled,
+    center_screen_position, default_top_right_position, ensure_on_screen, is_autostart_enabled,
+    is_system_dark_mode, set_autostart_enabled,
 };
 pub use tray::{TrayAction, TrayController, TrayInitialState};
 pub use window::{

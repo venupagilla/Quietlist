@@ -126,6 +126,26 @@ mod imp {
         BOOL(1)
     }
 
+    /// Returns the centered logical position on the primary monitor's work area.
+    pub fn center_screen_position(size: [f32; 2]) -> (f32, f32) {
+        let mut areas: Vec<LogicalWorkArea> = Vec::new();
+        unsafe {
+            let _ = EnumDisplayMonitors(
+                HDC::default(),
+                None,
+                Some(collect_work_areas),
+                LPARAM((&mut areas as *mut Vec<LogicalWorkArea>) as isize),
+            );
+        }
+        if let Some(primary) = areas.first() {
+            let x = primary.left + ((primary.right - primary.left) - size[0]) * 0.5;
+            let y = primary.top + ((primary.bottom - primary.top) - size[1]) * 0.5;
+            (x.max(primary.left), y.max(primary.top))
+        } else {
+            (400.0, 300.0)
+        }
+    }
+
     /// Returns the default top-right logical position on the primary monitor with a generous margin.
     pub fn default_top_right_position(size: [f32; 2]) -> (f32, f32) {
         let mut areas: Vec<LogicalWorkArea> = Vec::new();
@@ -203,6 +223,9 @@ mod imp {
     pub fn set_autostart_enabled(_enabled: bool) -> bool {
         false
     }
+    pub fn center_screen_position(_size: [f32; 2]) -> (f32, f32) {
+        (400.0, 300.0)
+    }
     pub fn default_top_right_position(_size: [f32; 2]) -> (f32, f32) {
         (14.0, 14.0)
     }
@@ -212,6 +235,6 @@ mod imp {
 }
 
 pub use imp::{
-    default_top_right_position, ensure_on_screen, is_autostart_enabled, is_system_dark_mode,
-    set_autostart_enabled,
+    center_screen_position, default_top_right_position, ensure_on_screen, is_autostart_enabled,
+    is_system_dark_mode, set_autostart_enabled,
 };

@@ -13,10 +13,11 @@ use crate::core::{
     WidgetSize,
 };
 use crate::platform::{
-    apply_dwm_appearance, apply_widget_window_style, default_top_right_position, ensure_on_screen,
-    is_autostart_enabled, is_system_dark_mode, set_autostart_enabled, set_dwm_dark_flag,
-    set_window_visible_and_focus, style_popup_window_by_title, take_hotkey_pressed,
-    window::extract_hwnd, TrayAction, TrayController, TrayInitialState, ZOrderManager,
+    apply_dwm_appearance, apply_widget_window_style, center_screen_position,
+    default_top_right_position, ensure_on_screen, is_autostart_enabled, is_system_dark_mode,
+    set_autostart_enabled, set_dwm_dark_flag, set_window_visible_and_focus,
+    style_popup_window_by_title, take_hotkey_pressed, window::extract_hwnd, TrayAction,
+    TrayController, TrayInitialState, ZOrderManager,
 };
 
 use super::theme::{load_system_fonts, Palette, CARD_RADIUS, ROW_RADIUS};
@@ -690,15 +691,9 @@ impl TodoWidgetApp {
 
         let widget_dims = self.settings.size.dimensions();
         let popup_size = [widget_dims[0], 104.0_f32];
-        let (default_x, default_y) = default_top_right_position(widget_dims);
-        // Align horizontally with the exact left edge and width of the main widget.
-        let (anchor_x, anchor_y) = if let Some(wp) = self.last_pos {
-            (wp.x, wp.y + widget_dims[1] + 8.0)
-        } else {
-            (default_x, default_y + widget_dims[1] + 8.0)
-        };
-        let safe = ensure_on_screen((anchor_x, anchor_y), popup_size);
-        let popup_pos = [safe.0, safe.1];
+        // Show the New Task popup centered on the primary monitor's work area.
+        let (cx, cy) = center_screen_position(popup_size);
+        let popup_pos = [cx, cy];
 
         let popup_id = egui::ViewportId::from_hash_of("quietlist_add_task_popup");
         let builder = egui::ViewportBuilder::default()
