@@ -13,17 +13,19 @@ mod imp {
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         CallWindowProcW, EnumWindows, FindWindowExW, FindWindowW, GetWindow, GetWindowLongPtrW,
-        GetWindowRect, IsIconic, IsWindow, IsWindowVisible, PostMessageW, RegisterWindowMessageW,
-        SetWindowLongPtrW, SetWindowPos, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND,
-        EVENT_SYSTEM_MINIMIZESTART, GWLP_WNDPROC, GWL_EXSTYLE, GW_HWNDPREV, HWND_TOP,
-        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, WINEVENT_OUTOFCONTEXT,
-        WM_APP, WM_HOTKEY, WM_MOUSEACTIVATE, WNDPROC, WS_EX_TOOLWINDOW,
+        GetWindowRect, IsIconic, IsWindow, IsWindowVisible, KillTimer, PostMessageW,
+        RegisterWindowMessageW, SetTimer, SetWindowLongPtrW, SetWindowPos, ShowWindow,
+        EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART,
+        GWLP_WNDPROC, GWL_EXSTYLE, GW_HWNDPREV, HWND_TOP, SC_MINIMIZE, SWP_NOACTIVATE,
+        SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SW_SHOWNOACTIVATE, WINEVENT_OUTOFCONTEXT,
+        WM_APP, WM_HOTKEY, WM_MOUSEACTIVATE, WM_SYSCOMMAND, WM_TIMER, WNDPROC, WS_EX_TOOLWINDOW,
     };
 
     use super::super::window::{apply_dwm_appearance, set_window_visible_and_focus};
 
     const WM_REASSERT_ZORDER: u32 = WM_APP + 0x42;
     const HOTKEY_SUMMON_ID: i32 = 0x5154;
+    const TIMER_REASSERT_ID: usize = 0x5155;
 
     static WIDGET_HWND: AtomicIsize = AtomicIsize::new(0);
     static ORIG_WNDPROC: AtomicIsize = AtomicIsize::new(0);
@@ -121,38 +123,45 @@ mod imp {
 
         let widget = to_hwnd(raw_widget_hwnd);
         unsafe {
-            if IsWindow(widget).as_bool() && IsWindowVisible(widget).as_bool() {
-                let desktop_host = find_desktop_host();
-                let mut insert_after = HWND_TOP;
-
-                if let Some(desktop) = desktop_host {
-                    let mut cursor = GetWindow(desktop, GW_HWNDPREV).ok();
-                    let mut steps = 0;
-                    while let Some(candidate) = cursor {
-                        steps += 1;
-                        if steps > 256 {
-                            break;
-                        }
-                        if candidate != widget
-                            && candidate != desktop
-                            && is_normal_app_window(candidate)
-                        {
-                            insert_after = candidate;
-                            break;
-                        }
-                        cursor = GetWindow(candidate, GW_HWNDPREV).ok();
-                    }
+            if IsWindow(widget).as_bool() {
+                // If Win+D minimized the widget directly, restore it without stealing focus.
+                if IsIconic(widget).as_bool() {
+                    let _ = ShowWindow(widget, SW_SHOWNOACTIVATE);
                 }
 
-                let _ = SetWindowPos(
-                    widget,
-                    insert_after,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
-                );
+                if IsWindowVisible(widget).as_bool() {
+                    let desktop_host = find_desktop_host();
+                    let mut insert_after = HWND_TOP;
+
+                    if let Some(desktop) = desktop_host {
+                        let mut cursor = GetWindow(desktop, GW_HWNDPREV).ok();
+                        let mut steps = 0;
+                        while let Some(candidate) = cursor {
+                            steps += 1;
+                            if steps > 256 {
+                                break;
+                            }
+                            if candidate != widget
+                                && candidate != desktop
+                                && is_normal_app_window(candidate)
+                            {
+                                insert_after = candidate;
+                                break;
+                            }
+                            cursor = GetWindow(candidate, GW_HWNDPREV).ok();
+                        }
+                    }
+
+                    let _ = SetWindowPos(
+                        widget,
+                        insert_after,
+                        0,
+                        0,
+                        0,
+                        0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
+                    );
+                }
             }
         }
 
@@ -185,7 +194,16 @@ mod imp {
             let raw = hwnd.0 as isize;
             apply_dwm_appearance(raw, IS_DARK_MODE.load(Ordering::Relaxed));
             enforce_z_order(raw);
+        } else if msg == WM_SYSCOMMAND && (wparam.0 & 0xFFF0) == SC_MINIMIZE as usize {
+            // Prevent Win+D / Show Desktop from minimizing the desktop widget.
+            return LRESULT(0);
         } else if msg == WM_REASSERT_ZORDER {
+            enforce_z_order(hwnd.0 as isize);
+            // Re-assert once more after 120ms so Win+D's desktop-raise animation can't bury us.
+            SetTimer(hwnd, TIMER_REASSERT_ID, 120, None);
+            return LRESULT(0);
+        } else if msg == WM_TIMER && wparam.0 == TIMER_REASSERT_ID {
+            let _ = KillTimer(hwnd, TIMER_REASSERT_ID);
             enforce_z_order(hwnd.0 as isize);
             return LRESULT(0);
         } else if msg == WM_HOTKEY && wparam.0 as i32 == HOTKEY_SUMMON_ID {
