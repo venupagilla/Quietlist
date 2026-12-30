@@ -5,6 +5,8 @@
 
 A lightweight, offline-only **Windows 11 desktop to-do widget** written in pure Rust (`eframe` / `egui` + `rusqlite` + `tray-icon` + `windows`) with a macOS Sonoma/Sequoia frosted-glass card aesthetic.
 
+![Quietlist desktop widget preview](assets/preview.jpg)
+
 ## Features
 
 - **Frosted-glass horizontal pill card**: Smooth vertical gradient surface, `24px` anti-aliased rounded corners, crisp `1px` inner hairline border, `Segoe UI Variable` typography, and dynamic **Auto (System) / Dark / Light** themes.
