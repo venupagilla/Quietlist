@@ -13,7 +13,7 @@ pub fn extract_hwnd(provider: &impl HasWindowHandle) -> Option<isize> {
 mod imp {
     use std::ffi::c_void;
 
-    use windows::Win32::Foundation::{COLORREF, HWND};
+    use windows::Win32::Foundation::HWND;
     use windows::Win32::Graphics::Dwm::{
         DwmSetWindowAttribute, DWMWINDOWATTRIBUTE, DWMWA_SYSTEMBACKDROP_TYPE,
         DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMSBT_NONE,
@@ -23,10 +23,10 @@ mod imp {
     use windows::Win32::UI::HiDpi::GetDpiForWindow;
     use windows::Win32::UI::WindowsAndMessaging::{
         FindWindowW, GetClientRect, GetWindowLongPtrW, IsWindowVisible, SetForegroundWindow,
-        SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE,
-        GWL_STYLE, LWA_ALPHA, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-        SWP_NOZORDER, SW_HIDE, SW_SHOW, WS_CAPTION, WS_EX_APPWINDOW, WS_EX_LAYERED,
-        WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_THICKFRAME,
+        SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, GWL_STYLE, SWP_FRAMECHANGED,
+        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOW, WS_CAPTION,
+        WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP,
+        WS_THICKFRAME,
     };
 
     #[inline]
@@ -117,8 +117,8 @@ mod imp {
     }
 
     /// Clips the secondary "New Task" popup window to a crisp rounded pill matching the main
-    /// widget, hides it from the taskbar/Alt-Tab, and matches its opacity via `WS_EX_LAYERED`.
-    pub fn style_popup_window_by_title(title: &str, radius_dp: f32, is_dark: bool, alpha: u8) {
+    /// widget and hides it from the taskbar/Alt-Tab (prevents opaque black corner boxes).
+    pub fn style_popup_window_by_title(title: &str, radius_dp: f32, is_dark: bool) {
         use windows::core::HSTRING;
         let wide = HSTRING::from(title);
         unsafe {
@@ -130,11 +130,8 @@ mod imp {
             }
             let raw = hwnd.0 as isize;
             let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-            let new_ex = (ex_style & !(WS_EX_APPWINDOW.0 as isize))
-                | (WS_EX_TOOLWINDOW.0 as isize)
-                | (WS_EX_LAYERED.0 as isize);
+            let new_ex = (ex_style & !(WS_EX_APPWINDOW.0 as isize)) | (WS_EX_TOOLWINDOW.0 as isize);
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_ex);
-            let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), alpha, LWA_ALPHA);
             apply_dwm_appearance(raw, is_dark);
 
             let mut rc = windows::Win32::Foundation::RECT::default();
@@ -146,14 +143,8 @@ mod imp {
                     let scale = if dpi > 0 { dpi as f32 / 96.0 } else { 1.0 };
                     let inset = (2.0 * scale).round() as i32;
                     let ellipse = (radius_dp * 2.0 * scale).round() as i32;
-                    let rgn = CreateRoundRectRgn(
-                        inset,
-                        inset,
-                        w - inset + 1,
-                        h - inset + 1,
-                        ellipse,
-                        ellipse,
-                    );
+                    let rgn =
+                        CreateRoundRectRgn(inset, inset, w - inset + 1, h - inset + 1, ellipse, ellipse);
                     if !rgn.0.is_null() {
                         let _ = SetWindowRgn(hwnd, rgn, true);
                     }
@@ -179,7 +170,7 @@ mod imp {
     pub fn apply_widget_window_style(_raw_hwnd: isize, _is_dark: bool) {}
     pub fn apply_dwm_appearance(_raw_hwnd: isize, _is_dark: bool) {}
     pub fn set_window_visible_and_focus(_raw_hwnd: isize, _visible: bool, _focus: bool) {}
-    pub fn style_popup_window_by_title(_title: &str, _radius_dp: f32, _is_dark: bool, _alpha: u8) {}
+    pub fn style_popup_window_by_title(_title: &str, _radius_dp: f32, _is_dark: bool) {}
     pub fn toggle_window_visible(_raw_hwnd: isize) -> bool {
         true
     }
