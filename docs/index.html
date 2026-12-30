@@ -259,17 +259,6 @@
               <div class="tb-clock" id="tbClock">12:30 PM<br />12/30/2026</div>
             </div>
           </div>
-
-          <div class="reel-controls">
-            <div class="reel-steps">
-              <button type="button" class="reel-step active" data-go="1">Desktop</button>
-              <button type="button" class="reel-step" data-go="2">Any App</button>
-              <button type="button" class="reel-step" data-go="3">Ctrl+Alt+Space</button>
-              <button type="button" class="reel-step" data-go="4">Added</button>
-            </div>
-            <div class="reel-progress"><div class="reel-progress-bar" id="reelBar"></div></div>
-            <button type="button" class="copy-btn" id="reelToggle">Pause</button>
-          </div>
         </div>
       </section>
 
@@ -586,9 +575,6 @@ cargo run --release</pre>
         const rwArc = document.getElementById("rwArc");
         const cursor = document.getElementById("reelCursor");
         const tbClock = document.getElementById("tbClock");
-        const bar = document.getElementById("reelBar");
-        const toggleBtn = document.getElementById("reelToggle");
-        const stepBtns = Array.from(document.querySelectorAll(".reel-step"));
         if (!stage) return;
 
         // Live taskbar clock
@@ -650,7 +636,6 @@ cargo run --release</pre>
           checkedItem = false;
           stage.dataset.scene = String(s);
           caption.textContent = captions[s];
-          stepBtns.forEach((b) => b.classList.toggle("active", Number(b.dataset.go) === s));
 
           if (cursor) {
             cursor.style.opacity = s === 3 || s === 4 ? "1" : "0";
@@ -686,21 +671,12 @@ cargo run --release</pre>
           }
         }
 
-        stepBtns.forEach((btn) =>
-          btn.addEventListener("click", () => applyScene(Number(btn.dataset.go)))
-        );
-        toggleBtn.addEventListener("click", () => {
-          playing = !playing;
-          toggleBtn.textContent = playing ? "Pause" : "Play";
-        });
-
         function tick(now) {
           const dt = Math.min(80, now - last);
           last = now;
           if (playing) {
             elapsed += dt;
             const dur = durations[scene];
-            bar.style.width = Math.min(100, (elapsed / dur) * 100).toFixed(1) + "%";
 
             if (scene === 3) {
               const typeProgress = Math.max(0, Math.min(1, (elapsed - 650) / 2100));
@@ -756,7 +732,6 @@ cargo run --release</pre>
           requestAnimationFrame(tick);
         } else {
           playing = false;
-          toggleBtn.textContent = "Play";
         }
       })();
 
