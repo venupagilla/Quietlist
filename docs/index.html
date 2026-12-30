@@ -745,10 +745,10 @@ cargo run --release</pre>
                 triggerClick();
               }
             } else if (scene === 4) {
-              if (elapsed > 650 && !checkedItem && cursor) {
+              if (elapsed > 720 && !checkedItem && cursor) {
                 moveCursorTo(rwList.querySelector(".rw-chk"));
               }
-              if (elapsed > 1050 && !checkedItem) {
+              if (elapsed > 1180 && !checkedItem) {
                 checkedItem = true;
                 triggerClick();
                 rwCount.innerHTML = '2<small>/3</small>';
@@ -763,10 +763,10 @@ cargo run --release</pre>
                 if (firstChk) firstChk.classList.add("done");
                 if (firstRow) firstRow.classList.add("done");
               }
-              if (elapsed > 1650 && !cycledFilter && cursor) {
+              if (elapsed > 1800 && !cycledFilter && cursor) {
                 moveCursorTo(stage.querySelector(".rw-badge"));
               }
-              if (elapsed > 2350 && !cycledFilter) {
+              if (elapsed > 2450 && !cycledFilter) {
                 cycledFilter = true;
                 triggerClick();
                 rwLabel.textContent = "Pending Tasks";
