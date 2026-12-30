@@ -145,6 +145,91 @@
         </div>
       </section>
 
+      <section class="container section" id="demo">
+        <div class="section-head reveal">
+          <h2>Add a task from any window</h2>
+          <p>Press <code>Ctrl+Alt+Space</code> anywhere on Windows 11 to open the solid rounded popup — without leaving your flow.</p>
+        </div>
+        <div class="reel-shell reveal" style="--reveal-delay: 80ms;">
+          <div class="reel-stage" id="reelStage" data-scene="1">
+            <div class="reel-caption" id="reelCaption">1 · Quietly anchored on your desktop</div>
+
+            <!-- Quietlist widget on the desktop -->
+            <div class="reel-widget" id="reelWidget">
+              <div class="rw-left">
+                <div class="rw-top">
+                  <div class="rw-badge"><span></span></div>
+                  <div class="rw-plus">+</div>
+                </div>
+                <div>
+                  <div class="rw-count" id="rwCount">1<small>/2</small></div>
+                  <div class="rw-label">Today's Tasks</div>
+                </div>
+              </div>
+              <div class="rw-div"></div>
+              <div class="rw-list" id="rwList">
+                <div class="rw-item"><span class="rw-chk"></span><span>Watch tutorial</span></div>
+                <div class="rw-item done"><span class="rw-chk done"></span><span>Ship v0.1.0</span></div>
+              </div>
+            </div>
+
+            <!-- Active foreground app (covers desktop while widget stays safe above Progman) -->
+            <div class="reel-app" aria-hidden="true">
+              <div class="ra-bar">
+                <span class="ra-dot"></span><span class="ra-dot"></span><span class="ra-dot"></span>
+                <span style="margin-left:8px;">Code Editor — main.rs</span>
+              </div>
+              <div class="ra-body">
+                <div class="ra-line w70"></div>
+                <div class="ra-line accent"></div>
+                <div class="ra-line w85"></div>
+                <div class="ra-line w50"></div>
+                <div class="ra-line w70"></div>
+                <div class="ra-line w40"></div>
+              </div>
+            </div>
+
+            <!-- Global hotkey HUD -->
+            <div class="reel-hotkey" aria-hidden="true">
+              <kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>Space</kbd>
+            </div>
+
+            <!-- Standalone New Task popup -->
+            <div class="reel-popup" aria-hidden="true">
+              <div class="rp-head">
+                <span>New Task</span>
+                <span class="rp-time" id="rpTime"></span>
+              </div>
+              <div class="rp-input">
+                <span class="rp-prio" id="rpPrio">Low</span>
+                <span class="rp-text"><span id="rpTyped"></span><span class="rp-cursor"></span></span>
+                <span class="rp-send">→</span>
+              </div>
+            </div>
+
+            <!-- Stylized taskbar -->
+            <div class="reel-taskbar" aria-hidden="true">
+              <span class="tb-icon win"></span>
+              <span class="tb-icon"></span>
+              <span class="tb-icon"></span>
+              <span class="tb-icon"></span>
+              <span class="tb-tray-dot"></span>
+            </div>
+          </div>
+
+          <div class="reel-controls">
+            <div class="reel-steps">
+              <button type="button" class="reel-step active" data-go="1">Desktop</button>
+              <button type="button" class="reel-step" data-go="2">Any App</button>
+              <button type="button" class="reel-step" data-go="3">Ctrl+Alt+Space</button>
+              <button type="button" class="reel-step" data-go="4">Added</button>
+            </div>
+            <div class="reel-progress"><div class="reel-progress-bar" id="reelBar"></div></div>
+            <button type="button" class="copy-btn" id="reelToggle">Pause</button>
+          </div>
+        </div>
+      </section>
+
       <section class="container section" id="preview">
         <div class="section-head reveal">
           <h2>Built for clean desktops</h2>
@@ -454,6 +539,107 @@ cargo run --release</pre>
           demoWidget.style.transform = "";
         });
       }
+
+      // Code-driven product reel (auto-plays scenes 1..4)
+      (function () {
+        const stage = document.getElementById("reelStage");
+        const caption = document.getElementById("reelCaption");
+        const rpTyped = document.getElementById("rpTyped");
+        const rpPrio = document.getElementById("rpPrio");
+        const rpTime = document.getElementById("rpTime");
+        const rwList = document.getElementById("rwList");
+        const rwCount = document.getElementById("rwCount");
+        const bar = document.getElementById("reelBar");
+        const toggleBtn = document.getElementById("reelToggle");
+        const stepBtns = Array.from(document.querySelectorAll(".reel-step"));
+        if (!stage) return;
+
+        const captions = {
+          1: "1 · Quietly anchored on your desktop",
+          2: "2 · Working inside any full-screen app",
+          3: "3 · Press Ctrl+Alt+Space to summon New Task",
+          4: "4 · Saved instantly to offline SQLite",
+        };
+        const fullText = "Design review 3pm !high";
+        const durations = { 1: 2600, 2: 2400, 3: 4200, 4: 2800 };
+
+        let scene = 1;
+        let playing = true;
+        let elapsed = 0;
+        let last = performance.now();
+
+        function applyScene(s) {
+          scene = s;
+          elapsed = 0;
+          stage.dataset.scene = String(s);
+          caption.textContent = captions[s];
+          stepBtns.forEach((b) => b.classList.toggle("active", Number(b.dataset.go) === s));
+
+          if (s < 3) {
+            rpTyped.textContent = "";
+            rpTime.textContent = "";
+            rpPrio.textContent = "Low";
+            rpPrio.classList.remove("high");
+          }
+          if (s === 4) {
+            rwCount.innerHTML = '1<small>/3</small>';
+            rwList.innerHTML =
+              '<div class="rw-item new-item"><span class="rw-chk"></span><span>Design review</span><span class="rw-dot high"></span></div>' +
+              '<div class="rw-item"><span class="rw-chk"></span><span>Watch tutorial</span></div>' +
+              '<div class="rw-item done"><span class="rw-chk done"></span><span>Ship v0.1.0</span></div>';
+          } else if (s === 1) {
+            rwCount.innerHTML = '1<small>/2</small>';
+            rwList.innerHTML =
+              '<div class="rw-item"><span class="rw-chk"></span><span>Watch tutorial</span></div>' +
+              '<div class="rw-item done"><span class="rw-chk done"></span><span>Ship v0.1.0</span></div>';
+          }
+        }
+
+        stepBtns.forEach((btn) =>
+          btn.addEventListener("click", () => applyScene(Number(btn.dataset.go)))
+        );
+        toggleBtn.addEventListener("click", () => {
+          playing = !playing;
+          toggleBtn.textContent = playing ? "Pause" : "Play";
+        });
+
+        function tick(now) {
+          const dt = Math.min(80, now - last);
+          last = now;
+          if (playing) {
+            elapsed += dt;
+            const dur = durations[scene];
+            const pct = Math.min(100, (elapsed / dur) * 100);
+            bar.style.width = pct.toFixed(1) + "%";
+
+            if (scene === 3) {
+              const typeProgress = Math.max(0, Math.min(1, (elapsed - 650) / 2100));
+              const chars = Math.floor(typeProgress * fullText.length);
+              rpTyped.textContent = fullText.slice(0, chars);
+              if (chars >= 17) {
+                rpTime.textContent = "3:00 PM";
+              }
+              if (chars >= fullText.length) {
+                rpPrio.textContent = "High";
+                rpPrio.classList.add("high");
+              }
+            }
+
+            if (elapsed >= dur) {
+              applyScene(scene === 4 ? 1 : scene + 1);
+            }
+          }
+          requestAnimationFrame(tick);
+        }
+
+        applyScene(1);
+        if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+          requestAnimationFrame(tick);
+        } else {
+          playing = false;
+          toggleBtn.textContent = "Play";
+        }
+      })();
 
       // Scroll progress hairline + active navbar section highlight
       const scrollProgress = document.getElementById("scrollProgress");
