@@ -22,7 +22,7 @@ use crate::platform::{
 use super::theme::{load_system_fonts, Palette, CARD_RADIUS, ROW_RADIUS};
 use super::widgets::{
     add_circle_button_at, circular_checkbox, delete_icon_button, drag_handle_at, page_dots,
-    priority_flag_button, progress_list_badge,
+    priority_flag_button, progress_list_badge, submit_arrow_button,
 };
 
 const QUICK_ADD_ID: &str = "quick_add_input";
@@ -728,15 +728,7 @@ impl TodoWidgetApp {
                                     .desired_width((ui.available_width() - 36.0).max(56.0)),
                             );
 
-                            let add_clicked = ui
-                                .add(
-                                    egui::Button::new(
-                                        RichText::new("↵").size(13.0).color(palette.accent_done),
-                                    )
-                                    .frame(false),
-                                )
-                                .on_hover_text("Add task (Enter)")
-                                .clicked();
+                            let add_clicked = submit_arrow_button(ui, palette).clicked();
 
                             let cancel_clicked = ui
                                 .add(

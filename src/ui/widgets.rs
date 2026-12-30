@@ -227,6 +227,39 @@ pub fn drag_handle_at(
     response.on_hover_text("Drag to reorder")
 }
 
+/// Vector right-arrow submit button (avoids missing Unicode glyphs in system fonts).
+pub fn submit_arrow_button(ui: &mut Ui, palette: Palette) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
+    let painter = ui.painter();
+    if response.hovered() {
+        painter.circle_filled(rect.center(), 8.5, palette.surface_hover);
+    }
+    let color = if response.hovered() {
+        palette.accent_done
+    } else {
+        Color32::from_rgba_unmultiplied(
+            palette.accent_done.r(),
+            palette.accent_done.g(),
+            palette.accent_done.b(),
+            215,
+        )
+    };
+    let c = rect.center();
+    painter.line_segment(
+        [pos2(c.x - 4.2, c.y), pos2(c.x + 4.0, c.y)],
+        Stroke::new(1.6_f32, color),
+    );
+    painter.line_segment(
+        [pos2(c.x + 0.8, c.y - 3.3), pos2(c.x + 4.2, c.y)],
+        Stroke::new(1.6_f32, color),
+    );
+    painter.line_segment(
+        [pos2(c.x + 0.8, c.y + 3.3), pos2(c.x + 4.2, c.y)],
+        Stroke::new(1.6_f32, color),
+    );
+    response.on_hover_text("Add task (Enter)")
+}
+
 /// Compact delete-on-hover `×` icon button.
 pub fn delete_icon_button(ui: &mut Ui, palette: Palette) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
