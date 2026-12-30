@@ -44,7 +44,7 @@ body::before {
   content: "";
   position: fixed;
   inset: -20%;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   background:
     radial-gradient(52rem 34rem at 78% 12%, rgba(56, 130, 255, 0.2), transparent 62%),
@@ -52,6 +52,33 @@ body::before {
     radial-gradient(46rem 32rem at 68% 82%, rgba(92, 224, 115, 0.07), transparent 60%);
   animation: ambientDrift 18s ease-in-out infinite alternate;
   will-change: transform;
+}
+
+/* Tactile noise/grain overlay to eliminate gradient banding */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+}
+
+/* Scroll progress hairline pinned to top of navbar */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  z-index: 60;
+  background: linear-gradient(90deg, rgba(250, 232, 0, 0.55), var(--yellow), #5ce073);
+  box-shadow: 0 0 10px rgba(250, 232, 0, 0.45);
+  transition: width 0.08s linear;
+  pointer-events: none;
 }
 
 @keyframes ambientDrift {
@@ -198,8 +225,26 @@ a {
   color: var(--text-muted);
 }
 
-.nav-links a:hover {
+.nav-links a {
+  position: relative;
+  padding: 0.2rem 0;
+  transition: color 0.16s ease;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
   color: var(--text);
+}
+
+.nav-links a.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--yellow);
 }
 
 /* Buttons */
@@ -648,11 +693,136 @@ a {
   height: auto;
 }
 
-/* Features Grid */
-.grid {
+/* Bento Feature Grid */
+.bento {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.15rem;
+  grid-auto-rows: minmax(150px, auto);
+  gap: 1.1rem;
+}
+
+.bento-wide {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.92fr);
+  gap: 1.4rem;
+  align-items: center;
+}
+
+.bento-tall {
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.card-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke: var(--yellow);
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Mini Z-Order layer stack diagram */
+.zstack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.zlayer {
+  padding: 0.56rem 0.85rem;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-muted);
+}
+
+.zlayer-tag {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  opacity: 0.65;
+}
+
+.zlayer.highlight {
+  background: rgba(250, 232, 0, 0.12);
+  border-color: rgba(250, 232, 0, 0.42);
+  color: var(--text);
+  box-shadow: 0 0 24px rgba(250, 232, 0, 0.08);
+}
+
+.zlayer.highlight .zlayer-tag {
+  color: var(--yellow);
+  opacity: 0.95;
+}
+
+/* Mini System Tray menu preview */
+.tray-preview {
+  margin-top: 1.15rem;
+  padding: 0.45rem;
+  border-radius: 13px;
+  background: rgba(20, 22, 28, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+  font-size: 0.78rem;
+}
+
+.tray-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.36rem 0.58rem;
+  border-radius: 7px;
+  color: rgba(236, 239, 246, 0.86);
+}
+
+.tray-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tray-item .hint {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--text-dim);
+}
+
+.tray-item.active .hint {
+  color: var(--green);
+}
+
+.tray-sep {
+  height: 1px;
+  margin: 0.32rem 0.4rem;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.release-sub {
+  display: inline-block;
+  margin-left: 0.45rem;
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .bento {
+    grid-template-columns: 1fr;
+  }
+  .bento-wide {
+    grid-column: span 1;
+    grid-template-columns: 1fr;
+  }
+  .bento-tall {
+    grid-row: span 1;
+  }
 }
 
 .card {
