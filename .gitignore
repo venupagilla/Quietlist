@@ -6,6 +6,9 @@
 *.db-shm
 *.db-wal
 
+# Local AI agent instructions
+AGENTS.md
+
 # OS / Editor junk
 .DS_Store
 Thumbs.db
