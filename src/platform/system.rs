@@ -137,7 +137,7 @@ mod imp {
                 LPARAM((&mut areas as *mut Vec<LogicalWorkArea>) as isize),
             );
         }
-        let margin = 28.0_f32;
+        let margin = 14.0_f32;
         if let Some(primary) = areas.first() {
             let x = (primary.right - size[0] - margin).max(primary.left + margin);
             let y = primary.top + margin;
@@ -204,7 +204,7 @@ mod imp {
         false
     }
     pub fn default_top_right_position(_size: [f32; 2]) -> (f32, f32) {
-        (28.0, 28.0)
+        (14.0, 14.0)
     }
     pub fn ensure_on_screen(pos: (f32, f32), _size: [f32; 2]) -> (f32, f32) {
         pos

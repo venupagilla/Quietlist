@@ -314,66 +314,39 @@ fn generate_tray_icon() -> Result<Icon, tray_icon::BadIcon> {
     const SIZE: u32 = 32;
     let mut rgba = vec![0u8; (SIZE * SIZE * 4) as usize];
     let center = (SIZE as f32 - 1.0) / 2.0;
+    let radius = 14.8_f32;
 
     for y in 0..SIZE {
         for x in 0..SIZE {
-            let dx = x as f32 - center;
-            let dy = y as f32 - center;
-            let dist = (dx * dx + dy * dy).sqrt();
+            let fx = x as f32;
+            let fy = y as f32;
+            let dist = ((fx - center).powi(2) + (fy - center).powi(2)).sqrt();
             let idx = ((y * SIZE + x) * 4) as usize;
 
-            let (mut r, mut g, mut b, mut a) = (0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32);
-
-            // Dark charcoal backing disc matching the embedded .ico and widget badge.
-            if dist <= 15.0 {
-                let edge = (15.0 - dist).clamp(0.0, 1.0);
-                r = 34.0;
-                g = 34.0;
-                b = 38.0;
-                a = 240.0 * edge;
+            if dist > radius + 0.8 {
+                continue;
             }
+            let edge_a = (radius - dist + 0.5).clamp(0.0, 1.0);
+            let mut r = 250.0_f32;
+            let mut g = 224.0_f32;
+            let mut b = 0.0_f32;
 
-            // Outer yellow progress ring.
-            let ring_dist = (dist - 13.0).abs();
-            if ring_dist <= 1.6 {
-                let ra = (1.6 - ring_dist).clamp(0.0, 1.0);
-                r = r * (1.0 - ra) + 250.0 * ra;
-                g = g * (1.0 - ra) + 232.0 * ra;
-                b = b * (1.0 - ra) + 0.0 * ra;
-                a = a.max(255.0 * ra);
-            }
-
-            // Inner yellow list disc.
-            if dist <= 10.6 {
-                let da = (10.6 - dist).clamp(0.0, 1.0);
-                r = r * (1.0 - da) + 250.0 * da;
-                g = g * (1.0 - da) + 232.0 * da;
-                b = b * (1.0 - da) + 0.0 * da;
-                a = a.max(255.0 * da);
-
-                // Three dark bulleted list bars.
-                for fy in [-3.4_f32, 0.0, 3.4] {
-                    let ly = center + fy;
-                    let dot_x = center - 4.3;
-                    if ((x as f32 - dot_x).powi(2) + (y as f32 - ly).powi(2)).sqrt() <= 1.15 {
-                        r = 28.0;
-                        g = 28.0;
-                        b = 30.0;
-                    } else if (x as f32) >= center - 2.0
-                        && (x as f32) <= center + 4.7
-                        && (y as f32 - ly).abs() <= 0.95
-                    {
-                        r = 28.0;
-                        g = 28.0;
-                        b = 30.0;
-                    }
+            // Three bold, high-contrast dark list bars that stay razor-sharp at 16px.
+            for row_y in [-5.6_f32, 0.0, 5.6] {
+                let ly = center + row_y;
+                let dot_dist = ((fx - (center - 6.6)).powi(2) + (fy - ly).powi(2)).sqrt();
+                let bar_hit = fx >= center - 2.6 && fx <= center + 7.6 && (fy - ly).abs() <= 1.55;
+                if dot_dist <= 1.65 || bar_hit {
+                    r = 24.0;
+                    g = 24.0;
+                    b = 26.0;
                 }
             }
 
-            rgba[idx] = r.round().clamp(0.0, 255.0) as u8;
-            rgba[idx + 1] = g.round().clamp(0.0, 255.0) as u8;
-            rgba[idx + 2] = b.round().clamp(0.0, 255.0) as u8;
-            rgba[idx + 3] = a.round().clamp(0.0, 255.0) as u8;
+            rgba[idx] = r as u8;
+            rgba[idx + 1] = g as u8;
+            rgba[idx + 2] = b as u8;
+            rgba[idx + 3] = (255.0 * edge_a).round() as u8;
         }
     }
 
