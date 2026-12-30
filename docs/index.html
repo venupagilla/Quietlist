@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quietlist — Offline Windows 11 Desktop To-Do Widget</title>
+    <meta
+      name="description"
+      content="A lightweight, offline-only Windows 11 desktop to-do widget in pure Rust with a macOS Sonoma/Sequoia frosted-glass card aesthetic."
+    />
+    <link rel="icon" href="assets/app.ico" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="container nav-inner">
+        <a class="brand" href="#">
+          <span class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none">
+              <circle cx="3" cy="4" r="1.2" fill="#1e1e20" />
+              <rect x="5.5" y="3.1" width="8" height="1.8" rx="0.9" fill="#1e1e20" />
+              <circle cx="3" cy="8" r="1.2" fill="#1e1e20" />
+              <rect x="5.5" y="7.1" width="8" height="1.8" rx="0.9" fill="#1e1e20" />
+              <circle cx="3" cy="12" r="1.2" fill="#1e1e20" />
+              <rect x="5.5" y="11.1" width="8" height="1.8" rx="0.9" fill="#1e1e20" />
+            </svg>
+          </span>
+          <span>Quietlist</span>
+        </a>
+        <nav class="nav-links">
+          <a href="#preview">Preview</a>
+          <a href="#features">Features</a>
+          <a href="#install">Build</a>
+          <a href="https://github.com/venupagilla/Quietlist" target="_blank" rel="noreferrer">GitHub</a>
+        </nav>
+        <a
+          class="btn btn-primary btn-sm"
+          href="https://github.com/venupagilla/Quietlist/releases"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Download v0.1.0
+        </a>
+      </div>
+    </header>
+
+    <main>
+      <section class="container hero">
+        <div>
+          <span class="eyebrow">Pure Rust · Offline-First · Windows 11</span>
+          <h1>Your tasks, quietly floating on your desktop.</h1>
+          <p>
+            Quietlist is a lightweight Windows 11 to-do widget inspired by macOS Sonoma &amp; Sequoia
+            widgets. Zero accounts, zero cloud sync, and near-zero idle CPU.
+          </p>
+          <div class="hero-actions">
+            <a
+              class="btn btn-primary"
+              href="https://github.com/venupagilla/Quietlist/releases"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Download for Windows
+            </a>
+            <a
+              class="btn btn-ghost"
+              href="https://github.com/venupagilla/Quietlist"
+              target="_blank"
+              rel="noreferrer"
+            >
+              View on GitHub
+            </a>
+          </div>
+          <div class="hero-meta">MIT Licensed · SQLite (WAL) · Global hotkey <code>Ctrl+Alt+Space</code></div>
+        </div>
+
+        <div class="demo-wrap">
+          <div class="widget" aria-label="Interactive Quietlist demo">
+            <div class="widget-left">
+              <button
+                class="ring-btn"
+                id="filterBtn"
+                type="button"
+                title="Click to cycle filter (Today → Pending → Completed)"
+              >
+                <svg class="ring-svg" viewBox="0 0 40 40">
+                  <circle cx="20" cy="20" r="17.5" stroke="rgba(255,255,255,0.16)" stroke-width="2.2" fill="none" />
+                  <circle
+                    id="ringArc"
+                    cx="20"
+                    cy="20"
+                    r="17.5"
+                    stroke="#fae800"
+                    stroke-width="2.3"
+                    stroke-linecap="round"
+                    fill="none"
+                    stroke-dasharray="109.96"
+                    stroke-dashoffset="55"
+                  />
+                </svg>
+                <span class="ring-disc">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <circle cx="3" cy="4" r="1.2" fill="#1e1e20" />
+                    <rect x="5.5" y="3.1" width="8" height="1.8" rx="0.9" fill="#1e1e20" />
+                    <circle cx="3" cy="8" r="1.2" fill="#1e1e20" />
+                    <rect x="5.5" y="7.1" width="8" height="1.8" rx="0.9" fill="#1e1e20" />
+                    <circle cx="3" cy="12" r="1.2" fill="#1e1e20" />
+                    <rect x="5.5" y="11.1" width="8" height="1.8" rx="0.9" fill="#1e1e20" />
+                  </svg>
+                </span>
+              </button>
+
+              <div>
+                <div class="counter">
+                  <span class="counter-done" id="doneCount">1</span>
+                  <span class="counter-total" id="totalCount">/2</span>
+                </div>
+                <div class="filter-label" id="filterLabel">Today's Tasks</div>
+              </div>
+            </div>
+
+            <div class="widget-divider"></div>
+
+            <div class="widget-right">
+              <div class="task-list" id="taskList"></div>
+              <form class="add-inline" id="addForm">
+                <input
+                  id="taskInput"
+                  type="text"
+                  placeholder="+ Add task (e.g. Call 2pm !high)"
+                  autocomplete="off"
+                />
+              </form>
+            </div>
+          </div>
+          <span class="demo-hint">Live preview — click the yellow badge, toggle tasks, or type a new one.</span>
+        </div>
+      </section>
+
+      <section class="container section" id="preview">
+        <div class="section-head">
+          <h2>Built for clean desktops</h2>
+          <p>Sits strictly above your wallpaper and below normal apps — surviving <code>Win+D</code> and Explorer restarts.</p>
+        </div>
+        <div class="preview-frame">
+          <img src="assets/preview.jpg" alt="Quietlist running in the top-right corner of a Windows 11 desktop" />
+        </div>
+      </section>
+
+      <section class="container section" id="features">
+        <div class="section-head">
+          <h2>Small, fast, and thoughtfully crafted</h2>
+          <p>Everything you need for daily focus, with zero bloat.</p>
+        </div>
+        <div class="grid">
+          <article class="card">
+            <div class="card-icon">◎</div>
+            <h3>Interactive progress ring</h3>
+            <p>Click the yellow list badge to cycle between Today's, Pending, and Completed tasks while keeping overall progress in view.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⚡</div>
+            <h3>Event-driven rendering</h3>
+            <p>Built on <code>eframe</code> / <code>egui</code> with zero polling loops. Quietlist only repaints on input, animations, or hotkey events.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⊞</div>
+            <h3>Windows 11 Z-order aware</h3>
+            <p>Anchored relative to <code>Progman</code> / <code>SHELLDLL_DefView</code> so <code>Win+D</code> never buries your tasks underneath the desktop.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⏱</div>
+            <h3>Inline time &amp; priority</h3>
+            <p>Type <code>Standup 9:00-9:30 !high</code> or <code>Dentist @10:15am</code> directly in quick-add — parsed locally in pure Rust.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🔒</div>
+            <h3>100% offline SQLite</h3>
+            <p>Tasks live in <code>%APPDATA%/DesktopTodoWidget/tasks.db</code> in WAL mode with undo delete, archiving, and Markdown export.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⌘</div>
+            <h3>System tray &amp; hotkey</h3>
+            <p>Press <code>Ctrl+Alt+Space</code> anywhere to add a task. Customize theme, opacity, size, autostart, or reset position from the tray.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="container section" id="install">
+        <div class="section-head">
+          <h2>Build from source</h2>
+          <p>Requires the stable Rust toolchain on Windows 11.</p>
+        </div>
+        <div class="install-box">
+          <div class="install-bar">
+            <span>PowerShell</span>
+            <button class="copy-btn" type="button" id="copyBtn">Copy</button>
+          </div>
+          <pre id="buildCmd">git clone https://github.com/venupagilla/Quietlist.git
+cd Quietlist
+cargo run --release</pre>
+        </div>
+        <p class="note">
+          Prefer a prebuilt binary? Grab <code>Quietlist.exe</code> from
+          <a href="https://github.com/venupagilla/Quietlist/releases" target="_blank" rel="noreferrer" style="color: var(--yellow);">GitHub Releases</a>.
+          No installer or internet connection required.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <span>© 2026 Quietlist · MIT License</span>
+        <div class="footer-links">
+          <a href="https://github.com/venupagilla/Quietlist" target="_blank" rel="noreferrer">Source</a>
+          <a href="https://github.com/venupagilla/Quietlist/releases" target="_blank" rel="noreferrer">Releases</a>
+          <a href="https://github.com/venupagilla/Quietlist/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">Contributing</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      const FILTERS = [
+        { key: "today", label: "Today's Tasks" },
+        { key: "pending", label: "Pending Tasks" },
+        { key: "done", label: "Completed Tasks" },
+      ];
+      let filterIndex = 0;
+
+      const tasks = [
+        { id: 1, title: "Watch LangGraph tutorial", time: "10:36 AM", done: false, prio: "high" },
+        { id: 2, title: "Ship Quietlist v0.1.0", time: "11:25 AM", done: true, prio: "none" },
+      ];
+
+      const listEl = document.getElementById("taskList");
+      const doneEl = document.getElementById("doneCount");
+      const totalEl = document.getElementById("totalCount");
+      const labelEl = document.getElementById("filterLabel");
+      const arcEl = document.getElementById("ringArc");
+      const filterBtn = document.getElementById("filterBtn");
+      const addForm = document.getElementById("addForm");
+      const taskInput = document.getElementById("taskInput");
+      const CIRC = 2 * Math.PI * 17.5;
+
+      function prioColor(p) {
+        if (p === "high") return "#ff6262";
+        if (p === "med") return "#f2ae30";
+        if (p === "low") return "#5ea8ff";
+        return null;
+      }
+
+      function render() {
+        const doneCount = tasks.filter((t) => t.done).length;
+        const total = tasks.length;
+        const ratio = total ? doneCount / total : 0;
+
+        doneEl.textContent = String(doneCount);
+        totalEl.textContent = "/" + String(total);
+        labelEl.textContent = FILTERS[filterIndex].label;
+        arcEl.style.strokeDashoffset = String(CIRC * (1 - ratio));
+        arcEl.style.stroke = ratio >= 1 && total > 0 ? "#5ce073" : "#fae800";
+
+        const key = FILTERS[filterIndex].key;
+        const shown = tasks.filter((t) =>
+          key === "pending" ? !t.done : key === "done" ? t.done : true
+        );
+
+        listEl.innerHTML = "";
+        if (!shown.length) {
+          const empty = document.createElement("div");
+          empty.style.cssText = "padding:14px 6px;font-size:0.8rem;color:rgba(205,206,212,0.5)";
+          empty.textContent =
+            key === "pending" ? "No pending tasks" : key === "done" ? "None completed yet" : "All clear";
+          listEl.appendChild(empty);
+          return;
+        }
+
+        shown.forEach((task) => {
+          const row = document.createElement("div");
+          row.className = "task-row";
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "check-btn" + (task.done ? " done" : "");
+          btn.setAttribute("aria-label", "Toggle task");
+          btn.innerHTML =
+            '<svg viewBox="0 0 12 12" fill="none"><path d="M2.2 6.3l2.4 2.5L9.8 3.3" stroke="#5ce073" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          btn.addEventListener("click", () => {
+            task.done = !task.done;
+            render();
+          });
+
+          const title = document.createElement("span");
+          title.className = "task-title" + (task.done ? " done" : "");
+          title.textContent = task.title;
+
+          const meta = document.createElement("span");
+          meta.className = "task-meta";
+          if (!task.done && prioColor(task.prio)) {
+            const dot = document.createElement("span");
+            dot.className = "prio-dot";
+            dot.style.background = prioColor(task.prio);
+            meta.appendChild(dot);
+          }
+          const t = document.createElement("span");
+          t.textContent = task.time;
+          meta.appendChild(t);
+
+          row.append(btn, title, meta);
+          listEl.appendChild(row);
+        });
+      }
+
+      filterBtn.addEventListener("click", () => {
+        filterIndex = (filterIndex + 1) % FILTERS.length;
+        render();
+      });
+
+      addForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const raw = taskInput.value.trim();
+        if (!raw) return;
+        let prio = "none";
+        const words = [];
+        for (const w of raw.split(/\s+/)) {
+          const low = w.toLowerCase();
+          if (low === "!high" || low === "!h") prio = "high";
+          else if (low === "!med" || low === "!medium" || low === "!m") prio = "med";
+          else if (low === "!low" || low === "!l") prio = "low";
+          else words.push(w);
+        }
+        const title = words.join(" ");
+        if (!title) return;
+        const now = new Date();
+        const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        tasks.unshift({ id: Date.now(), title, time, done: false, prio });
+        taskInput.value = "";
+        render();
+      });
+
+      document.getElementById("copyBtn").addEventListener("click", async () => {
+        const text = document.getElementById("buildCmd").textContent;
+        const btn = document.getElementById("copyBtn");
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copied!";
+          setTimeout(() => (btn.textContent = "Copy"), 1500);
+        } catch {}
+      });
+
+      render();
+    </script>
+  </body>
+</html>
