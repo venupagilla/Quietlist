@@ -84,6 +84,7 @@ pub struct TodoWidgetApp {
     draft_title: String,
     draft_priority: Priority,
     focus_quick_add: bool,
+    popup_had_focus: bool,
 
     // Inline edit state
     editing_task_id: Option<i64>,
@@ -163,6 +164,7 @@ impl TodoWidgetApp {
             draft_title: String::new(),
             draft_priority: Priority::Low,
             focus_quick_add: false,
+            popup_had_focus: false,
             editing_task_id: None,
             editing_title: String::new(),
             focus_inline_edit: false,
@@ -669,6 +671,7 @@ impl TodoWidgetApp {
 
     fn close_quick_add(&mut self, ctx: &egui::Context) {
         self.adding = false;
+        self.popup_had_focus = false;
         self.draft_title.clear();
         self.draft_priority = Priority::Low;
         ctx.memory_mut(|m| m.surrender_focus(egui::Id::new(QUICK_ADD_ID)));
@@ -716,6 +719,14 @@ impl TodoWidgetApp {
         ctx.show_viewport_immediate(popup_id, builder, |popup_ctx, _class| {
             palette.apply(popup_ctx);
             style_popup_window_by_title("New Task", CARD_RADIUS as f32, palette.is_dark);
+
+            // Auto-close the popup whenever the user clicks outside it (loses OS focus).
+            let focused = popup_ctx.input(|i| i.viewport().focused);
+            if focused == Some(true) {
+                self.popup_had_focus = true;
+            } else if self.popup_had_focus && focused == Some(false) {
+                should_close = true;
+            }
 
             if popup_ctx.input(|i| i.viewport().close_requested())
                 || popup_ctx.input(|i| i.key_pressed(Key::Escape))
