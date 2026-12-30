@@ -880,19 +880,17 @@ impl TodoWidgetApp {
                                 toggle_id = Some(task.id);
                             }
 
-                            // Right-aligned metadata width (compact timestamp or hover delete button).
+                            // Keep right_w CONSTANT between hovered and unhovered states so hovering
+                            // never widens `title_w`, never reflows 2-line titles into 1 line, and
+                            // never shifts rows underneath the cursor (prevents flicker/blur overlap).
                             let time_text = Self::format_task_time(task);
-                            let right_w = if is_hovered && !is_editing {
-                                18.0
+                            let est = (time_text.len() as f32 * 5.8).max(46.0);
+                            let prio_extra = if !task.completed && task.priority != Priority::None {
+                                9.0
                             } else {
-                                let est = (time_text.len() as f32 * 5.6).max(40.0);
-                                let prio_extra = if !task.completed && task.priority != Priority::None {
-                                    9.0
-                                } else {
-                                    0.0
-                                };
-                                est + prio_extra
+                                0.0
                             };
+                            let right_w = est + prio_extra;
                             let title_w = (ui.available_width() - right_w - 6.0).max(80.0);
 
                             if is_editing {
@@ -1061,11 +1059,13 @@ impl TodoWidgetApp {
 
                 row_centers.push((global_idx, task.id, frame_resp.rect.center().y));
 
-                let hover_zone = frame_resp.rect.expand2(egui::vec2(8.0, 1.0));
-                if ctx
-                    .pointer_hover_pos()
-                    .map(|p| hover_zone.contains(p))
-                    .unwrap_or(false)
+                // Do not expand vertically (avoids overlapping hover hitboxes between adjacent rows).
+                let hover_zone = frame_resp.rect.expand2(egui::vec2(8.0, 0.0));
+                if next_hovered.is_none()
+                    && ctx
+                        .pointer_hover_pos()
+                        .map(|p| hover_zone.contains(p))
+                        .unwrap_or(false)
                 {
                     next_hovered = Some(task.id);
                 }
