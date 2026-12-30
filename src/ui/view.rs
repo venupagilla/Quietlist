@@ -602,18 +602,40 @@ impl TodoWidgetApp {
                 .layout(Layout::top_down(Align::Min)),
         );
 
-        // Interactive progress ring wrapping the iconic yellow list badge.
-        let tip = format!(
-            "{} — click for {}",
-            self.view_filter.label(),
-            self.view_filter.next().label()
-        );
-        if progress_list_badge(&mut child, palette, self.displayed_ratio, &tip).clicked() {
-            self.view_filter = self.view_filter.next();
-            self.current_page = 0;
-            self.page_fade = 0.15;
-            ctx.request_repaint();
-        }
+        // Interactive progress ring badge + subtle `+` add button right beside it.
+        child.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 10.0;
+            let tip = format!(
+                "{} — click for {}",
+                self.view_filter.label(),
+                self.view_filter.next().label()
+            );
+            if progress_list_badge(ui, palette, self.displayed_ratio, &tip).clicked() {
+                self.view_filter = self.view_filter.next();
+                self.current_page = 0;
+                self.page_fade = 0.15;
+                ctx.request_repaint();
+            }
+
+            if self.card_hovered || self.adding || self.tasks.is_empty() {
+                let (plus_rect, _) =
+                    ui.allocate_exact_size(egui::vec2(24.0, 24.0), Sense::hover());
+                if add_circle_button_at(
+                    ui,
+                    plus_rect,
+                    palette,
+                    egui::Id::new("left_header_add_btn"),
+                )
+                .clicked()
+                {
+                    self.adding = !self.adding;
+                    if self.adding {
+                        self.focus_quick_add = true;
+                    }
+                    ctx.request_repaint();
+                }
+            }
+        });
 
         child.add_space(10.0);
 
@@ -1301,28 +1323,6 @@ impl eframe::App for TodoWidgetApp {
                             }
                         },
                     );
-                }
-
-                // Hover-only `+` button in the top-right corner for quick task entry.
-                if self.card_hovered || self.adding || self.tasks.is_empty() {
-                    let plus_rect = Rect::from_center_size(
-                        pos2(card_rect.right() - 18.0, card_rect.top() + 18.0),
-                        egui::vec2(20.0, 20.0),
-                    );
-                    if add_circle_button_at(
-                        ui,
-                        plus_rect,
-                        palette,
-                        egui::Id::new("top_right_add_btn"),
-                    )
-                    .clicked()
-                    {
-                        self.adding = !self.adding;
-                        if self.adding {
-                            self.focus_quick_add = true;
-                        }
-                        ctx.request_repaint();
-                    }
                 }
             });
 
