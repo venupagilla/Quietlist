@@ -713,10 +713,9 @@ impl TodoWidgetApp {
         let mut should_submit = false;
         let mut should_close = false;
 
-        let popup_alpha = self.settings.opacity.alpha(palette.is_dark);
         ctx.show_viewport_immediate(popup_id, builder, |popup_ctx, _class| {
             palette.apply(popup_ctx);
-            style_popup_window_by_title("New Task", CARD_RADIUS as f32, palette.is_dark, popup_alpha);
+            style_popup_window_by_title("New Task", CARD_RADIUS as f32, palette.is_dark);
 
             if popup_ctx.input(|i| i.viewport().close_requested())
                 || popup_ctx.input(|i| i.key_pressed(Key::Escape))
@@ -728,8 +727,19 @@ impl TodoWidgetApp {
             egui::CentralPanel::default()
                 .frame(egui::Frame::NONE)
                 .show(popup_ctx, |ui| {
-                    // Use the exact same vertical frosted gradient, 24px corners, and 1px border as the main widget.
-                    Self::paint_gradient_card(ui.painter(), rect, palette);
+                    // Same vertical gradient & 24px corners as the main widget, but fully solid opacity.
+                    let mut solid_palette = palette;
+                    solid_palette.card_bg_top = Color32::from_rgb(
+                        palette.card_bg_top.r(),
+                        palette.card_bg_top.g(),
+                        palette.card_bg_top.b(),
+                    );
+                    solid_palette.card_bg_bottom = Color32::from_rgb(
+                        palette.card_bg_bottom.r(),
+                        palette.card_bg_bottom.g(),
+                        palette.card_bg_bottom.b(),
+                    );
+                    Self::paint_gradient_card(ui.painter(), rect, solid_palette);
 
                     let inner = rect.shrink2(egui::vec2(18.0, 14.0));
                     let mut inner_ui = ui.new_child(
