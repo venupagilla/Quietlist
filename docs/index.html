@@ -154,16 +154,40 @@
           <div class="reel-stage" id="reelStage" data-scene="1">
             <div class="reel-caption" id="reelCaption">1 · Quietly anchored on your desktop</div>
 
+            <!-- Subtle desktop icons -->
+            <div class="reel-desk-icons" aria-hidden="true">
+              <div class="desk-icon"><i></i><span>This PC</span></div>
+              <div class="desk-icon"><i class="folder"></i><span>Projects</span></div>
+              <div class="desk-icon"><i class="folder"></i><span>Notes</span></div>
+            </div>
+
             <!-- Quietlist widget on the desktop -->
             <div class="reel-widget" id="reelWidget">
               <div class="rw-left">
                 <div class="rw-top">
-                  <div class="rw-badge"><span></span></div>
+                  <div class="rw-ring-wrap">
+                    <svg class="rw-ring-svg" viewBox="0 0 32 32">
+                      <circle cx="16" cy="16" r="14" stroke="rgba(255,255,255,0.16)" stroke-width="2" fill="none" />
+                      <circle
+                        id="rwArc"
+                        cx="16"
+                        cy="16"
+                        r="14"
+                        stroke="#fae800"
+                        stroke-width="2.1"
+                        stroke-linecap="round"
+                        fill="none"
+                        stroke-dasharray="87.96"
+                        stroke-dashoffset="44"
+                      />
+                    </svg>
+                    <div class="rw-badge"><span></span></div>
+                  </div>
                   <div class="rw-plus">+</div>
                 </div>
                 <div>
                   <div class="rw-count" id="rwCount">1<small>/2</small></div>
-                  <div class="rw-label">Today's Tasks</div>
+                  <div class="rw-label" id="rwLabel">Today's Tasks</div>
                 </div>
               </div>
               <div class="rw-div"></div>
@@ -173,20 +197,24 @@
               </div>
             </div>
 
-            <!-- Active foreground app (covers desktop while widget stays safe above Progman) -->
+            <!-- Active foreground app with real Rust code -->
             <div class="reel-app" aria-hidden="true">
               <div class="ra-bar">
                 <span class="ra-dot"></span><span class="ra-dot"></span><span class="ra-dot"></span>
-                <span style="margin-left:8px;">Code Editor — main.rs</span>
+                <span style="margin-left:8px;">Quietlist — src/platform/zorder.rs</span>
               </div>
-              <div class="ra-body">
-                <div class="ra-line w70"></div>
-                <div class="ra-line accent"></div>
-                <div class="ra-line w85"></div>
-                <div class="ra-line w50"></div>
-                <div class="ra-line w70"></div>
-                <div class="ra-line w40"></div>
-              </div>
+              <pre class="ra-code"><span class="cc">// Keep widget above Progman &amp; below normal apps</span>
+<span class="ck">pub fn</span> <span class="cf">enforce_z_order</span>(hwnd: <span class="ct">isize</span>) {
+    <span class="ck">let</span> desktop = <span class="cf">find_desktop_host</span>();
+    <span class="ck">let mut</span> insert_after = <span class="ct">HWND_TOP</span>;
+
+    <span class="ck">if let</span> <span class="ct">Some</span>(host) = desktop {
+        <span class="ck">if let</span> <span class="ct">Some</span>(app) = <span class="cf">lowest_app_above</span>(host) {
+            insert_after = app;
+        }
+    }
+    <span class="cf">set_window_pos</span>(hwnd, insert_after, <span class="cs">SWP_NOACTIVATE</span>);
+}</pre>
             </div>
 
             <!-- Global hotkey HUD -->
@@ -207,13 +235,22 @@
               </div>
             </div>
 
-            <!-- Stylized taskbar -->
+            <!-- Animated cursor + click ripple -->
+            <div class="reel-cursor" id="reelCursor" aria-hidden="true">
+              <span class="reel-ripple"></span>
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M5 3l14 8.5-6.2 1.2L9.5 19 5 3z" fill="#ffffff" stroke="#14161c" stroke-width="1.4" stroke-linejoin="round" />
+              </svg>
+            </div>
+
+            <!-- Stylized taskbar with live clock -->
             <div class="reel-taskbar" aria-hidden="true">
               <span class="tb-icon win"></span>
               <span class="tb-icon"></span>
               <span class="tb-icon"></span>
               <span class="tb-icon"></span>
               <span class="tb-tray-dot"></span>
+              <div class="tb-clock" id="tbClock">12:30 PM<br />12/30/2026</div>
             </div>
           </div>
 
@@ -539,31 +576,76 @@ cargo run --release</pre>
         const rpTime = document.getElementById("rpTime");
         const rwList = document.getElementById("rwList");
         const rwCount = document.getElementById("rwCount");
+        const rwLabel = document.getElementById("rwLabel");
+        const rwArc = document.getElementById("rwArc");
+        const cursor = document.getElementById("reelCursor");
+        const tbClock = document.getElementById("tbClock");
         const bar = document.getElementById("reelBar");
         const toggleBtn = document.getElementById("reelToggle");
         const stepBtns = Array.from(document.querySelectorAll(".reel-step"));
         if (!stage) return;
 
+        // Live taskbar clock
+        function updateClock() {
+          const now = new Date();
+          const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          const date = now.toLocaleDateString([], { month: "numeric", day: "numeric", year: "numeric" });
+          if (tbClock) tbClock.innerHTML = `${time}<br />${date}`;
+        }
+        updateClock();
+        setInterval(updateClock, 30000);
+
+        const RW_CIRC = 2 * Math.PI * 14;
         const captions = {
           1: "1 · Quietly anchored on your desktop",
           2: "2 · Working inside any full-screen app",
           3: "3 · Press Ctrl+Alt+Space to summon New Task",
-          4: "4 · Saved instantly to offline SQLite",
+          4: "4 · Saved instantly — click badge to filter",
         };
         const fullText = "Design review 3pm !high";
-        const durations = { 1: 2600, 2: 2400, 3: 4200, 4: 2800 };
+        const durations = { 1: 2600, 2: 2400, 3: 4400, 4: 3400 };
 
         let scene = 1;
         let playing = true;
         let elapsed = 0;
         let last = performance.now();
+        let clickedSubmit = false;
+        let cycledFilter = false;
+        let checkedItem = false;
+
+        function setArc(ratio) {
+          if (!rwArc) return;
+          rwArc.style.strokeDashoffset = String(RW_CIRC * (1 - ratio));
+          rwArc.style.stroke = ratio >= 1 ? "#5ce073" : "#fae800";
+        }
+
+        function triggerClick() {
+          if (!cursor) return;
+          cursor.classList.remove("click");
+          void cursor.offsetWidth;
+          cursor.classList.add("click");
+        }
 
         function applyScene(s) {
           scene = s;
           elapsed = 0;
+          clickedSubmit = false;
+          cycledFilter = false;
+          checkedItem = false;
           stage.dataset.scene = String(s);
           caption.textContent = captions[s];
           stepBtns.forEach((b) => b.classList.toggle("active", Number(b.dataset.go) === s));
+
+          if (cursor) {
+            cursor.style.opacity = s === 3 || s === 4 ? "1" : "0";
+            if (s === 3) {
+              cursor.style.left = "52%";
+              cursor.style.top = "62%";
+            } else if (s === 4) {
+              cursor.style.left = "66%";
+              cursor.style.top = "14%";
+            }
+          }
 
           if (s < 3) {
             rpTyped.textContent = "";
@@ -572,13 +654,17 @@ cargo run --release</pre>
             rpPrio.classList.remove("high");
           }
           if (s === 4) {
+            rwLabel.textContent = "Today's Tasks";
             rwCount.innerHTML = '1<small>/3</small>';
+            setArc(1 / 3);
             rwList.innerHTML =
               '<div class="rw-item new-item"><span class="rw-chk"></span><span>Design review</span><span class="rw-dot high"></span></div>' +
               '<div class="rw-item"><span class="rw-chk"></span><span>Watch tutorial</span></div>' +
               '<div class="rw-item done"><span class="rw-chk done"></span><span>Ship v0.1.0</span></div>';
           } else if (s === 1) {
+            rwLabel.textContent = "Today's Tasks";
             rwCount.innerHTML = '1<small>/2</small>';
+            setArc(0.5);
             rwList.innerHTML =
               '<div class="rw-item"><span class="rw-chk"></span><span>Watch tutorial</span></div>' +
               '<div class="rw-item done"><span class="rw-chk done"></span><span>Ship v0.1.0</span></div>';
@@ -599,19 +685,41 @@ cargo run --release</pre>
           if (playing) {
             elapsed += dt;
             const dur = durations[scene];
-            const pct = Math.min(100, (elapsed / dur) * 100);
-            bar.style.width = pct.toFixed(1) + "%";
+            bar.style.width = Math.min(100, (elapsed / dur) * 100).toFixed(1) + "%";
 
             if (scene === 3) {
               const typeProgress = Math.max(0, Math.min(1, (elapsed - 650) / 2100));
               const chars = Math.floor(typeProgress * fullText.length);
               rpTyped.textContent = fullText.slice(0, chars);
-              if (chars >= 17) {
-                rpTime.textContent = "3:00 PM";
-              }
+              if (chars >= 17) rpTime.textContent = "3:00 PM";
               if (chars >= fullText.length) {
                 rpPrio.textContent = "High";
                 rpPrio.classList.add("high");
+              }
+              if (elapsed > 3000 && cursor) {
+                cursor.style.left = "70%";
+                cursor.style.top = "41%";
+              }
+              if (elapsed > 3750 && !clickedSubmit) {
+                clickedSubmit = true;
+                triggerClick();
+              }
+            } else if (scene === 4) {
+              if (elapsed > 950 && !checkedItem) {
+                checkedItem = true;
+                rwCount.innerHTML = '2<small>/3</small>';
+                setArc(2 / 3);
+                const firstChk = rwList.querySelector(".rw-chk");
+                const firstRow = rwList.querySelector(".rw-item");
+                if (firstChk) firstChk.classList.add("done");
+                if (firstRow) firstRow.classList.add("done");
+              }
+              if (elapsed > 1950 && !cycledFilter) {
+                cycledFilter = true;
+                triggerClick();
+                rwLabel.textContent = "Pending Tasks";
+                rwList.innerHTML =
+                  '<div class="rw-item new-item"><span class="rw-chk"></span><span>Watch tutorial</span></div>';
               }
             }
 

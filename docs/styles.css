@@ -705,14 +705,82 @@ a {
   background: linear-gradient(135deg, #60b0ff, #2f7df6);
 }
 
+.tb-clock {
+  position: absolute;
+  right: 14px;
+  font-size: 0.62rem;
+  line-height: 1.15;
+  text-align: right;
+  color: rgba(236, 239, 246, 0.78);
+  font-variant-numeric: tabular-nums;
+}
+
 .tb-tray-dot {
   position: absolute;
-  right: 18px;
+  right: 76px;
   width: 10px;
   height: 10px;
   border-radius: 50%;
   border: 2px solid #68b2ff;
   border-left-color: rgba(255, 255, 255, 0.35);
+}
+
+/* Subtle desktop shortcut icons for instant Windows 11 context */
+.reel-desk-icons {
+  position: absolute;
+  left: 18px;
+  top: 62px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 1;
+  opacity: 0.72;
+}
+
+.desk-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 44px;
+}
+
+.desk-icon i {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, rgba(120, 175, 255, 0.65), rgba(64, 112, 220, 0.45));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.desk-icon i.folder {
+  background: linear-gradient(135deg, rgba(250, 212, 85, 0.78), rgba(215, 160, 42, 0.6));
+}
+
+.desk-icon span {
+  font-size: 0.54rem;
+  color: rgba(240, 244, 252, 0.75);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* Live SVG progress ring wrapping the mini widget badge */
+.rw-ring-wrap {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+
+.rw-ring-svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+#rwArc {
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
 }
 
 /* Mini Quietlist widget anchored top-right inside the reel */
@@ -746,22 +814,23 @@ a {
 }
 
 .rw-badge {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--yellow);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14);
   display: grid;
   place-items: center;
+  position: relative;
+  z-index: 1;
 }
 
 .rw-badge span {
   display: block;
-  width: 12px;
-  height: 2px;
+  width: 10px;
+  height: 1.6px;
   background: #1e1e20;
   border-radius: 2px;
-  box-shadow: 0 -4px 0 #1e1e20, 0 4px 0 #1e1e20;
+  box-shadow: 0 -3.2px 0 #1e1e20, 0 3.2px 0 #1e1e20;
 }
 
 .rw-plus {
@@ -856,20 +925,83 @@ a {
   width: 78%;
   height: 68%;
   border-radius: 14px;
-  background: rgba(22, 25, 34, 0.96);
+  background: rgba(18, 21, 30, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
   z-index: 3;
   overflow: hidden;
   opacity: 0;
   transform: translate3d(0, 28px, 0) scale(0.96);
-  transition: opacity 0.5s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.5s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s ease;
 }
 
-.reel-stage[data-scene="2"] .reel-app,
-.reel-stage[data-scene="3"] .reel-app {
+.reel-stage[data-scene="2"] .reel-app {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
+  filter: none;
+}
+
+.reel-stage[data-scene="3"] .reel-app {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(0.99);
+  filter: blur(2.2px) brightness(0.72);
+}
+
+.ra-code {
+  margin: 0;
+  padding: 14px 18px;
+  font-family: var(--mono);
+  font-size: clamp(0.62rem, 1.05vw, 0.76rem);
+  line-height: 1.68;
+  color: rgba(226, 232, 244, 0.85);
+  overflow: hidden;
+}
+
+.ck { color: #c792ea; }
+.cf { color: #82aaff; }
+.ct { color: #ffcb6b; }
+.cs { color: #c3e88d; }
+.cc { color: rgba(150, 162, 185, 0.55); font-style: italic; }
+
+/* Animated mouse cursor + click ripple inside the reel */
+.reel-cursor {
+  position: absolute;
+  left: 58%;
+  top: 72%;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    left 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.reel-cursor svg {
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
+}
+
+.reel-ripple {
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--yellow);
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.reel-cursor.click .reel-ripple {
+  animation: clickRipple 0.48s ease-out forwards;
+}
+
+@keyframes clickRipple {
+  0% { opacity: 0.9; transform: scale(0.35); }
+  100% { opacity: 0; transform: scale(1.75); }
 }
 
 .ra-bar {
