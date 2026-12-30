@@ -687,15 +687,20 @@ a {
   z-index: 4;
 }
 
+/* Stylized Windows taskbar icons */
 .tb-icon {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.14);
+  background: transparent;
+  display: grid;
+  place-items: center;
 }
 
-.tb-icon.win {
-  background: linear-gradient(135deg, #60b0ff, #2f7df6);
+.tb-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .tb-clock {
@@ -708,53 +713,46 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.tb-tray-dot {
+.tb-tray-icon {
   position: absolute;
   right: 76px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 2px solid #68b2ff;
-  border-left-color: rgba(255, 255, 255, 0.35);
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  display: block;
+  box-shadow: 0 0 8px rgba(250, 232, 0, 0.25);
 }
 
 /* Subtle desktop shortcut icons for instant Windows 11 context */
 .reel-desk-icons {
   position: absolute;
-  left: 18px;
+  left: 16px;
   top: 62px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   z-index: 1;
-  opacity: 0.72;
+  opacity: 0.86;
 }
 
 .desk-icon {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  width: 44px;
+  gap: 4px;
+  width: 48px;
 }
 
-.desk-icon i {
-  display: block;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  background: linear-gradient(135deg, rgba(120, 175, 255, 0.65), rgba(64, 112, 220, 0.45));
-  border: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.desk-icon i.folder {
-  background: linear-gradient(135deg, rgba(250, 212, 85, 0.78), rgba(215, 160, 42, 0.6));
+.desk-icon svg {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
 }
 
 .desk-icon span {
-  font-size: 0.54rem;
-  color: rgba(240, 244, 252, 0.75);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  font-size: 0.56rem;
+  color: rgba(240, 244, 252, 0.85);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
 }
 
 /* Live SVG progress ring wrapping the mini widget badge */
