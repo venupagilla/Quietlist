@@ -256,7 +256,7 @@
             <p>Type <code>Standup 9:00-9:30 !high</code> or <code>Dentist @10:15am</code> directly in quick-add — parsed locally in Rust.</p>
           </article>
 
-          <article class="card reveal" style="--reveal-delay: 240ms;">
+          <article class="card bento-span2 reveal" style="--reveal-delay: 240ms;">
             <div class="card-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <rect x="5" y="11" width="14" height="10" rx="2" />
@@ -468,9 +468,15 @@ cargo run --release</pre>
         if (scrollProgress) scrollProgress.style.width = pct.toFixed(2) + "%";
 
         let currentId = "";
-        for (const sec of sections) {
-          const rect = sec.getBoundingClientRect();
-          if (rect.top <= 160) currentId = sec.id;
+        const nearBottom =
+          window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 32;
+        if (nearBottom && sections.length) {
+          currentId = sections[sections.length - 1].id;
+        } else {
+          for (const sec of sections) {
+            const rect = sec.getBoundingClientRect();
+            if (rect.top <= 200) currentId = sec.id;
+          }
         }
         navLinks.forEach((a) => {
           a.classList.toggle("active", a.getAttribute("href") === "#" + currentId);
