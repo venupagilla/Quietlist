@@ -7,6 +7,7 @@ mod imp {
     use eframe::egui;
     use windows::core::w;
     use windows::Win32::Foundation::{BOOL, HWND, LPARAM, LRESULT, RECT, WPARAM};
+    use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
     use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, VK_SPACE,
@@ -16,9 +17,10 @@ mod imp {
         GetWindowRect, IsIconic, IsWindow, IsWindowVisible, KillTimer, PostMessageW,
         RegisterWindowMessageW, SetTimer, SetWindowLongPtrW, SetWindowPos, ShowWindow,
         EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART,
-        GWLP_WNDPROC, GWL_EXSTYLE, GW_HWNDPREV, HWND_TOP, SC_MINIMIZE, SWP_NOACTIVATE,
-        SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SW_SHOWNOACTIVATE, WINEVENT_OUTOFCONTEXT,
-        WM_APP, WM_HOTKEY, WM_MOUSEACTIVATE, WM_SYSCOMMAND, WM_TIMER, WNDPROC, WS_EX_TOOLWINDOW,
+        GWLP_HWNDPARENT, GWLP_WNDPROC, GWL_EXSTYLE, GW_HWNDPREV, HWND_TOP, SC_MINIMIZE,
+        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SW_SHOWNOACTIVATE,
+        WINEVENT_OUTOFCONTEXT, WM_APP, WM_HOTKEY, WM_MOUSEACTIVATE, WM_SYSCOMMAND, WM_TIMER,
+        WNDPROC, WS_EX_TOOLWINDOW,
     };
 
     use super::super::window::{apply_dwm_appearance, set_window_visible_and_focus};
@@ -97,6 +99,17 @@ mod imp {
         if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
             return false;
         }
+        // Skip DWM-cloaked background/UWP windows so they never bury the widget.
+        let mut cloaked: u32 = 0;
+        let _ = DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_CLOAKED,
+            (&mut cloaked as *mut u32).cast::<c_void>(),
+            std::mem::size_of::<u32>() as u32,
+        );
+        if cloaked != 0 {
+            return false;
+        }
         let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
         if (ex_style & WS_EX_TOOLWINDOW.0) != 0 {
             return false;
@@ -106,6 +119,19 @@ mod imp {
             return false;
         }
         (rect.right - rect.left) > 40 && (rect.bottom - rect.top) > 40
+    }
+
+    /// Assigns the desktop host (`Progman` / `SHELLDLL_DefView` owner) as the *owner* window
+    /// (NOT `SetParent`). On Windows 11 this keeps the widget 100% clickable and typeable
+    /// while preventing `Win+D` from minimizing or hiding it.
+    unsafe fn attach_desktop_owner(widget: HWND) {
+        if let Some(desktop) = find_desktop_host() {
+            let current_owner = GetWindowLongPtrW(widget, GWLP_HWNDPARENT);
+            let target_owner = desktop.0 as isize;
+            if current_owner != target_owner {
+                SetWindowLongPtrW(widget, GWLP_HWNDPARENT, target_owner);
+            }
+        }
     }
 
     /// Places the widget strictly above the active desktop host (`Progman` / `SHELLDLL_DefView`)
@@ -192,6 +218,7 @@ mod imp {
         let taskbar_msg = TASKBAR_CREATED_MSG.load(Ordering::Relaxed);
         if taskbar_msg != 0 && msg == taskbar_msg {
             let raw = hwnd.0 as isize;
+            attach_desktop_owner(hwnd);
             apply_dwm_appearance(raw, IS_DARK_MODE.load(Ordering::Relaxed));
             enforce_z_order(raw);
         } else if msg == WM_SYSCOMMAND && (wparam.0 & 0xFFF0) == SC_MINIMIZE as usize {
@@ -253,6 +280,8 @@ mod imp {
             let (hook_fg, hook_min, hotkey_registered) = unsafe {
                 let msg_id = RegisterWindowMessageW(w!("TaskbarCreated"));
                 TASKBAR_CREATED_MSG.store(msg_id, Ordering::Relaxed);
+
+                attach_desktop_owner(hwnd);
 
                 if ORIG_WNDPROC.load(Ordering::Relaxed) == 0 {
                     let prev = SetWindowLongPtrW(
@@ -322,6 +351,7 @@ mod imp {
                 }
                 let orig = ORIG_WNDPROC.swap(0, Ordering::Relaxed);
                 if orig != 0 && self.hwnd != 0 {
+                    let _ = SetWindowLongPtrW(to_hwnd(self.hwnd), GWLP_HWNDPARENT, 0);
                     let _ = SetWindowLongPtrW(to_hwnd(self.hwnd), GWLP_WNDPROC, orig);
                 }
                 if let Ok(mut guard) = EGUI_CTX.lock() {
