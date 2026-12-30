@@ -8,7 +8,8 @@
       name="description"
       content="A lightweight, offline-only Windows 11 desktop to-do widget in pure Rust with a macOS Sonoma/Sequoia frosted-glass card aesthetic."
     />
-    <link rel="icon" href="assets/app.ico" />
+    <link rel="icon" type="image/png" href="assets/icon.png" />
+    <link rel="apple-touch-icon" href="assets/icon.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -16,16 +17,7 @@
     <header class="nav">
       <div class="container nav-inner">
         <a class="brand" href="#">
-          <span class="brand-badge" aria-hidden="true">
-            <svg viewBox="0 0 16 16" fill="none">
-              <circle cx="3" cy="4" r="1.2" fill="#1e1e20" />
-              <rect x="5.5" y="3.1" width="8" height="1.8" rx="0.9" fill="#1e1e20" />
-              <circle cx="3" cy="8" r="1.2" fill="#1e1e20" />
-              <rect x="5.5" y="7.1" width="8" height="1.8" rx="0.9" fill="#1e1e20" />
-              <circle cx="3" cy="12" r="1.2" fill="#1e1e20" />
-              <rect x="5.5" y="11.1" width="8" height="1.8" rx="0.9" fill="#1e1e20" />
-            </svg>
-          </span>
+          <img class="brand-icon" src="assets/icon.png" alt="Quietlist icon" width="28" height="28" />
           <span>Quietlist</span>
         </a>
         <nav class="nav-links">
