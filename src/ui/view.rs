@@ -161,7 +161,7 @@ impl TodoWidgetApp {
             page_fade: 1.0,
             adding: false,
             draft_title: String::new(),
-            draft_priority: Priority::None,
+            draft_priority: Priority::Low,
             focus_quick_add: false,
             editing_task_id: None,
             editing_title: String::new(),
@@ -305,7 +305,7 @@ impl TodoWidgetApp {
         ) {
             self.check_anims.insert(task.id, 0.0);
             self.draft_title.clear();
-            self.draft_priority = Priority::None;
+            self.draft_priority = Priority::Low;
             self.adding = false;
             self.current_page = 0;
             self.page_fade = 0.2;
@@ -631,7 +631,7 @@ impl TodoWidgetApp {
                     self.focus_quick_add = true;
                 } else {
                     self.draft_title.clear();
-                    self.draft_priority = Priority::None;
+                    self.draft_priority = Priority::Low;
                 }
                 ctx.request_repaint();
             }
@@ -670,7 +670,7 @@ impl TodoWidgetApp {
     fn close_quick_add(&mut self, ctx: &egui::Context) {
         self.adding = false;
         self.draft_title.clear();
-        self.draft_priority = Priority::None;
+        self.draft_priority = Priority::Low;
         ctx.memory_mut(|m| m.surrender_focus(egui::Id::new(QUICK_ADD_ID)));
         ctx.request_repaint();
     }
@@ -686,7 +686,7 @@ impl TodoWidgetApp {
         }
 
         let widget_dims = self.settings.size.dimensions();
-        let popup_size = [widget_dims[0], 96.0_f32];
+        let popup_size = [widget_dims[0], 104.0_f32];
         let (default_x, default_y) = default_top_right_position(widget_dims);
         // Align horizontally with the exact left edge and width of the main widget.
         let (anchor_x, anchor_y) = if let Some(wp) = self.last_pos {
@@ -726,15 +726,10 @@ impl TodoWidgetApp {
             egui::CentralPanel::default()
                 .frame(egui::Frame::NONE)
                 .show(popup_ctx, |ui| {
-                    ui.painter().rect(
-                        rect,
-                        CornerRadius::same(18),
-                        Color32::from_rgba_unmultiplied(32, 33, 38, 250),
-                        Stroke::new(1.0_f32, palette.card_border),
-                        egui::StrokeKind::Inside,
-                    );
+                    // Use the exact same vertical frosted gradient, 24px corners, and 1px border as the main widget.
+                    Self::paint_gradient_card(ui.painter(), rect, palette);
 
-                    let inner = rect.shrink2(egui::vec2(14.0, 12.0));
+                    let inner = rect.shrink2(egui::vec2(18.0, 14.0));
                     let mut inner_ui = ui.new_child(
                         egui::UiBuilder::new()
                             .max_rect(inner)
