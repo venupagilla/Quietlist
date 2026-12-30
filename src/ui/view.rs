@@ -713,9 +713,10 @@ impl TodoWidgetApp {
         let mut should_submit = false;
         let mut should_close = false;
 
+        let popup_alpha = self.settings.opacity.alpha(palette.is_dark);
         ctx.show_viewport_immediate(popup_id, builder, |popup_ctx, _class| {
             palette.apply(popup_ctx);
-            style_popup_window_by_title("New Task", CARD_RADIUS as f32, palette.is_dark);
+            style_popup_window_by_title("New Task", CARD_RADIUS as f32, palette.is_dark, popup_alpha);
 
             if popup_ctx.input(|i| i.viewport().close_requested())
                 || popup_ctx.input(|i| i.key_pressed(Key::Escape))
