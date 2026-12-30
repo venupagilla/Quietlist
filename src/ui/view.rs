@@ -1251,32 +1251,6 @@ impl TodoWidgetApp {
                     next_hovered = Some(task.id);
                 }
             }
-
-            // Faint inline "+ Add task" affordance below current items.
-            if !self.adding && ui.available_height() >= 22.0 {
-                ui.add_space(4.0);
-                let add_resp = egui::Frame::new()
-                    .corner_radius(CornerRadius::same(ROW_RADIUS))
-                    .inner_margin(Margin::symmetric(8, 4))
-                    .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            let hint_col = Self::scale_alpha(palette.text_secondary, 0.72);
-                            let btn = ui.add(
-                                egui::Button::new(
-                                    RichText::new("+ Add task").size(12.0).color(hint_col),
-                                )
-                                .frame(false),
-                            );
-                            if btn.clicked() {
-                                self.adding = true;
-                                self.focus_quick_add = true;
-                                ctx.request_repaint();
-                            }
-                        });
-                    })
-                    .response;
-                let _ = add_resp;
-            }
         });
 
         if let Some(drag_id) = self.dragging_task_id {
