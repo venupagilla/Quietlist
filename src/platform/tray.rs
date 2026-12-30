@@ -314,41 +314,45 @@ fn generate_tray_icon() -> Result<Icon, tray_icon::BadIcon> {
     const SIZE: u32 = 32;
     let mut rgba = vec![0u8; (SIZE * SIZE * 4) as usize];
     let center = (SIZE as f32 - 1.0) / 2.0;
-    let radius = 14.8_f32;
 
     for y in 0..SIZE {
         for x in 0..SIZE {
-            let fx = x as f32;
-            let fy = y as f32;
-            let dist = ((fx - center).powi(2) + (fy - center).powi(2)).sqrt();
+            let dx = x as f32 - center;
+            let dy = y as f32 - center;
+            let dist = (dx * dx + dy * dy).sqrt();
             let idx = ((y * SIZE + x) * 4) as usize;
 
-            if dist > radius + 0.8 {
-                continue;
-            }
-            let edge_a = (radius - dist + 0.5).clamp(0.0, 1.0);
-            let mut r = 250.0_f32;
-            let mut g = 224.0_f32;
-            let mut b = 0.0_f32;
+            if dist <= 13.5 {
+                let edge_alpha = (13.5 - dist).clamp(0.0, 1.0);
+                rgba[idx] = 28;
+                rgba[idx + 1] = 32;
+                rgba[idx + 2] = 44;
+                rgba[idx + 3] = (edge_alpha * 240.0) as u8;
 
-            // Three bold, high-contrast dark list bars that stay razor-sharp at 16px.
-            for row_y in [-5.6_f32, 0.0, 5.6] {
-                let ly = center + row_y;
-                let dot_dist = ((fx - (center - 6.6)).powi(2) + (fy - ly).powi(2)).sqrt();
-                let bar_hit = fx >= center - 2.6 && fx <= center + 7.6 && (fy - ly).abs() <= 1.55;
-                if dot_dist <= 1.65 || bar_hit {
-                    r = 24.0;
-                    g = 24.0;
-                    b = 26.0;
+                let ring_dist = (dist - 9.2).abs();
+                if ring_dist <= 1.8 {
+                    let ring_alpha = (1.8 - ring_dist).clamp(0.0, 1.0);
+                    let angle = dy.atan2(dx);
+                    let accent = angle <= 1.1;
+                    let (r, g, b) = if accent {
+                        (104.0, 178.0, 255.0)
+                    } else {
+                        (255.0, 255.0, 255.0)
+                    };
+                    let strength = if accent { 0.95 } else { 0.35 } * ring_alpha;
+                    rgba[idx] = lerp_u8(rgba[idx], r as u8, strength);
+                    rgba[idx + 1] = lerp_u8(rgba[idx + 1], g as u8, strength);
+                    rgba[idx + 2] = lerp_u8(rgba[idx + 2], b as u8, strength);
+                    rgba[idx + 3] = 255;
                 }
             }
-
-            rgba[idx] = r as u8;
-            rgba[idx + 1] = g as u8;
-            rgba[idx + 2] = b as u8;
-            rgba[idx + 3] = (255.0 * edge_a).round() as u8;
         }
     }
 
     Icon::from_rgba(rgba, SIZE, SIZE)
+}
+
+fn lerp_u8(a: u8, b: u8, t: f32) -> u8 {
+    let v = a as f32 + (b as f32 - a as f32) * t.clamp(0.0, 1.0);
+    v.round().clamp(0.0, 255.0) as u8
 }
