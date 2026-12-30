@@ -1165,7 +1165,97 @@ a {
   color: rgba(255, 255, 255, 0.55);
 }
 
-/* Standalone solid New Task popup inside reel */
+/* Subtle Ken Burns ambient glow drift inside the reel stage */
+.reel-stage::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  background:
+    radial-gradient(30rem 20rem at 28% 26%, rgba(94, 168, 255, 0.22), transparent 60%),
+    radial-gradient(24rem 18rem at 74% 68%, rgba(250, 232, 0, 0.12), transparent 62%);
+  animation: reelGlow 10s ease-in-out infinite alternate;
+  z-index: 0;
+}
+
+@keyframes reelGlow {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(2.2%, -2.5%, 0) scale(1.06); }
+}
+
+/* Specular diagonal glass sheen sweep across the popup on open */
+@keyframes sheenSweep {
+  0% { transform: translate3d(-130%, 0, 0) skewX(-22deg); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translate3d(240%, 0, 0) skewX(-22deg); opacity: 0; }
+}
+
+/* Sequential keycap physical press animation */
+@keyframes keyPress {
+  0%, 100% { transform: translate3d(0, 0, 0); box-shadow: 0 4px 0 #101218, 0 0 18px rgba(250, 232, 0, 0.2); }
+  40% { transform: translate3d(0, 3px, 0); box-shadow: 0 1px 0 #101218, 0 0 32px rgba(250, 232, 0, 0.65); background: linear-gradient(180deg, #434124, #282616); }
+}
+
+/* Shockwave ring radiating when hotkey triggers popup */
+@keyframes shockwave {
+  0% { opacity: 0.8; transform: translate(-50%, -50%) scale(0.45); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.75); }
+}
+
+/* Priority capsule pop when flipping Low -> High */
+@keyframes prioPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.2); box-shadow: 0 0 18px rgba(255, 98, 98, 0.65); }
+  100% { transform: scale(1); }
+}
+
+/* Subtle badge burst ring on task completion */
+@keyframes badgeBurst {
+  0% { opacity: 0.85; transform: scale(0.95); }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+
+.reel-shockwave {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 240px;
+  height: 110px;
+  border-radius: 36px;
+  border: 2px solid rgba(250, 232, 0, 0.6);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+}
+
+.reel-stage[data-scene="3"] .reel-shockwave {
+  animation: shockwave 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+}
+
+.reel-stage[data-scene="3"] .reel-hotkey kbd:nth-of-type(1) {
+  animation: keyPress 0.42s ease 0.05s 1;
+}
+.reel-stage[data-scene="3"] .reel-hotkey kbd:nth-of-type(2) {
+  animation: keyPress 0.42s ease 0.18s 1;
+}
+.reel-stage[data-scene="3"] .reel-hotkey kbd:nth-of-type(3) {
+  animation: keyPress 0.46s ease 0.31s 1;
+}
+
+.rw-burst {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--green);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rw-burst.fire {
+  animation: badgeBurst 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Spring-overshoot popup entrance + glass sheen overlay */
 .reel-popup {
   position: absolute;
   left: 50%;
@@ -1177,14 +1267,38 @@ a {
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(250, 232, 0, 0.18);
   z-index: 5;
+  overflow: hidden;
   opacity: 0;
-  transform: translate3d(-50%, -42%, 0) scale(0.92);
-  transition: opacity 0.32s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(-50%, -42%, 0) scale(0.86);
+  transition: opacity 0.28s ease, transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.reel-popup::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 44%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.13), transparent);
+  transform: translate3d(-140%, 0, 0) skewX(-22deg);
+  pointer-events: none;
 }
 
 .reel-stage[data-scene="3"] .reel-popup {
   opacity: 1;
   transform: translate3d(-50%, -50%, 0) scale(1);
+}
+
+.reel-stage[data-scene="3"] .reel-popup::after {
+  animation: sheenSweep 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+}
+
+.rp-prio.high {
+  background: rgba(235, 76, 76, 0.42);
+  border-color: rgba(255, 130, 130, 0.75);
+  color: #ffeaea;
+  animation: prioPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .rp-head {

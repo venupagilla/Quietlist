@@ -177,6 +177,7 @@
               <div class="rw-left">
                 <div class="rw-top">
                   <div class="rw-ring-wrap">
+                    <span class="rw-burst" id="rwBurst" aria-hidden="true"></span>
                     <svg class="rw-ring-svg" viewBox="0 0 32 32">
                       <circle cx="16" cy="16" r="14" stroke="rgba(255,255,255,0.16)" stroke-width="2" fill="none" />
                       <circle
@@ -242,6 +243,9 @@
             <div class="reel-hotkey" aria-hidden="true">
               <kbd>Ctrl</kbd><span>+</span><kbd>Alt</kbd><span>+</span><kbd>Space</kbd>
             </div>
+
+            <!-- Shockwave pulse on hotkey summon -->
+            <div class="reel-shockwave" aria-hidden="true"></div>
 
             <!-- Standalone New Task popup -->
             <div class="reel-popup" aria-hidden="true">
@@ -618,6 +622,7 @@ cargo run --release</pre>
         const rwCount = document.getElementById("rwCount");
         const rwLabel = document.getElementById("rwLabel");
         const rwArc = document.getElementById("rwArc");
+        const rwBurst = document.getElementById("rwBurst");
         const cursor = document.getElementById("reelCursor");
         const tbClock = document.getElementById("tbClock");
         if (!stage) return;
@@ -748,6 +753,11 @@ cargo run --release</pre>
                 triggerClick();
                 rwCount.innerHTML = '2<small>/3</small>';
                 setArc(2 / 3);
+                if (rwBurst) {
+                  rwBurst.classList.remove("fire");
+                  void rwBurst.offsetWidth;
+                  rwBurst.classList.add("fire");
+                }
                 const firstChk = rwList.querySelector(".rw-chk");
                 const firstRow = rwList.querySelector(".rw-item");
                 if (firstChk) firstChk.classList.add("done");
