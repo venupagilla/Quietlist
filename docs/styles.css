@@ -947,21 +947,114 @@ a {
   filter: blur(2.2px) brightness(0.72);
 }
 
-.ra-code {
-  margin: 0;
-  padding: 14px 18px;
-  font-family: var(--mono);
-  font-size: clamp(0.62rem, 1.05vw, 0.76rem);
-  line-height: 1.68;
-  color: rgba(226, 232, 244, 0.85);
-  overflow: hidden;
+/* Stylized Chrome-like browser window content */
+.br-tabs {
+  height: 32px;
+  padding: 6px 12px 0;
+  background: rgba(14, 16, 24, 0.92);
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
 }
 
-.ck { color: #c792ea; }
-.cf { color: #82aaff; }
-.ct { color: #ffcb6b; }
-.cs { color: #c3e88d; }
-.cc { color: rgba(150, 162, 185, 0.55); font-style: italic; }
+.br-tab {
+  padding: 5px 14px;
+  border-radius: 9px 9px 0 0;
+  font-size: 0.68rem;
+  color: rgba(235, 240, 250, 0.9);
+  background: rgba(28, 32, 44, 0.98);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.br-tab.dim {
+  background: transparent;
+  color: rgba(180, 188, 205, 0.55);
+}
+
+.br-addr-row {
+  height: 30px;
+  padding: 0 12px;
+  background: rgba(28, 32, 44, 0.98);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.br-addr {
+  flex: 1;
+  height: 20px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 0 10px;
+  font-size: 0.64rem;
+  color: rgba(210, 218, 232, 0.72);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.br-page {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.br-banner {
+  height: 54px;
+  border-radius: 10px;
+  background:
+    radial-gradient(18rem 6rem at 85% 20%, rgba(250, 232, 0, 0.25), transparent 65%),
+    linear-gradient(120deg, rgba(64, 132, 255, 0.42), rgba(92, 62, 196, 0.36));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.br-banner strong {
+  font-size: 0.82rem;
+  color: #ffffff;
+}
+
+.br-banner span {
+  font-size: 0.64rem;
+  color: rgba(235, 240, 250, 0.78);
+}
+
+.br-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.br-mini {
+  height: 48px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.br-mini i {
+  display: block;
+  height: 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  width: 72%;
+}
+
+.br-mini i.short {
+  width: 46%;
+  background: rgba(255, 255, 255, 0.09);
+}
 
 /* Animated mouse cursor + click ripple inside the reel */
 .reel-cursor {

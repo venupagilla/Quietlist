@@ -197,24 +197,30 @@
               </div>
             </div>
 
-            <!-- Active foreground app with real Rust code -->
+            <!-- Active foreground Chrome-style browser window -->
             <div class="reel-app" aria-hidden="true">
-              <div class="ra-bar">
-                <span class="ra-dot"></span><span class="ra-dot"></span><span class="ra-dot"></span>
-                <span style="margin-left:8px;">Quietlist — src/platform/zorder.rs</span>
+              <div class="br-tabs">
+                <div class="br-tab"><span class="ra-dot" style="background:#5ea8ff;"></span>Weekend Trip Planning</div>
+                <div class="br-tab dim">Inbox (2)</div>
+                <div class="br-tab dim">+</div>
               </div>
-              <pre class="ra-code"><span class="cc">// Keep widget above Progman &amp; below normal apps</span>
-<span class="ck">pub fn</span> <span class="cf">enforce_z_order</span>(hwnd: <span class="ct">isize</span>) {
-    <span class="ck">let</span> desktop = <span class="cf">find_desktop_host</span>();
-    <span class="ck">let mut</span> insert_after = <span class="ct">HWND_TOP</span>;
-
-    <span class="ck">if let</span> <span class="ct">Some</span>(host) = desktop {
-        <span class="ck">if let</span> <span class="ct">Some</span>(app) = <span class="cf">lowest_app_above</span>(host) {
-            insert_after = app;
-        }
-    }
-    <span class="cf">set_window_pos</span>(hwnd, insert_after, <span class="cs">SWP_NOACTIVATE</span>);
-}</pre>
+              <div class="br-addr-row">
+                <span class="ra-dot"></span><span class="ra-dot"></span>
+                <div class="br-addr">🔒 explore.travel/weekend-guide</div>
+              </div>
+              <div class="br-page">
+                <div class="br-banner">
+                  <strong>Top 10 Cozy Weekend Getaways</strong>
+                  <span>Ideas, packing checklist &amp; driving routes</span>
+                </div>
+                <div class="br-cards">
+                  <div class="br-mini"><i></i><i class="short"></i></div>
+                  <div class="br-mini"><i></i><i class="short"></i></div>
+                  <div class="br-mini"><i></i><i class="short"></i></div>
+                </div>
+                <div class="ra-line w85"></div>
+                <div class="ra-line w50"></div>
+              </div>
             </div>
 
             <!-- Global hotkey HUD -->
@@ -619,6 +625,16 @@ cargo run --release</pre>
           rwArc.style.stroke = ratio >= 1 ? "#5ce073" : "#fae800";
         }
 
+        function moveCursorTo(el) {
+          if (!cursor || !el) return;
+          const sr = stage.getBoundingClientRect();
+          const er = el.getBoundingClientRect();
+          const x = er.left - sr.left + er.width * 0.5;
+          const y = er.top - sr.top + er.height * 0.5;
+          cursor.style.left = x.toFixed(1) + "px";
+          cursor.style.top = y.toFixed(1) + "px";
+        }
+
         function triggerClick() {
           if (!cursor) return;
           cursor.classList.remove("click");
@@ -639,11 +655,10 @@ cargo run --release</pre>
           if (cursor) {
             cursor.style.opacity = s === 3 || s === 4 ? "1" : "0";
             if (s === 3) {
-              cursor.style.left = "52%";
+              cursor.style.left = "46%";
               cursor.style.top = "62%";
             } else if (s === 4) {
-              cursor.style.left = "66%";
-              cursor.style.top = "14%";
+              moveCursorTo(rwList.querySelector(".rw-chk"));
             }
           }
 
@@ -696,17 +711,20 @@ cargo run --release</pre>
                 rpPrio.textContent = "High";
                 rpPrio.classList.add("high");
               }
-              if (elapsed > 3000 && cursor) {
-                cursor.style.left = "70%";
-                cursor.style.top = "41%";
+              if (elapsed > 2950 && cursor) {
+                moveCursorTo(stage.querySelector(".rp-send"));
               }
               if (elapsed > 3750 && !clickedSubmit) {
                 clickedSubmit = true;
                 triggerClick();
               }
             } else if (scene === 4) {
-              if (elapsed > 950 && !checkedItem) {
+              if (elapsed > 650 && !checkedItem && cursor) {
+                moveCursorTo(rwList.querySelector(".rw-chk"));
+              }
+              if (elapsed > 1050 && !checkedItem) {
                 checkedItem = true;
+                triggerClick();
                 rwCount.innerHTML = '2<small>/3</small>';
                 setArc(2 / 3);
                 const firstChk = rwList.querySelector(".rw-chk");
@@ -714,7 +732,10 @@ cargo run --release</pre>
                 if (firstChk) firstChk.classList.add("done");
                 if (firstRow) firstRow.classList.add("done");
               }
-              if (elapsed > 1950 && !cycledFilter) {
+              if (elapsed > 1650 && !cycledFilter && cursor) {
+                moveCursorTo(stage.querySelector(".rw-badge"));
+              }
+              if (elapsed > 2350 && !cycledFilter) {
                 cycledFilter = true;
                 triggerClick();
                 rwLabel.textContent = "Pending Tasks";
