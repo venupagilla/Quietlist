@@ -46,7 +46,7 @@
 
     <main>
       <section class="container hero">
-        <div>
+        <div class="hero-stagger">
           <span class="eyebrow">Pure Rust · Offline-First · Windows 11</span>
           <h1>Your tasks, quietly floating on your desktop.</h1>
           <p>
@@ -75,7 +75,8 @@
         </div>
 
         <div class="demo-wrap">
-          <div class="widget" aria-label="Interactive Quietlist demo">
+          <div class="widget-float">
+          <div class="widget" id="demoWidget" aria-label="Interactive Quietlist demo">
             <div class="widget-left">
               <button
                 class="ring-btn"
@@ -133,52 +134,53 @@
               </form>
             </div>
           </div>
+          </div>
           <span class="demo-hint">Live preview — click the yellow badge, toggle tasks, or type a new one.</span>
         </div>
       </section>
 
       <section class="container section" id="preview">
-        <div class="section-head">
+        <div class="section-head reveal">
           <h2>Built for clean desktops</h2>
           <p>Sits strictly above your wallpaper and below normal apps — surviving <code>Win+D</code> and Explorer restarts.</p>
         </div>
-        <div class="preview-frame">
+        <div class="preview-frame reveal" style="--reveal-delay: 100ms;">
           <img src="assets/preview.jpg" alt="Quietlist running in the top-right corner of a Windows 11 desktop" />
         </div>
       </section>
 
       <section class="container section" id="features">
-        <div class="section-head">
+        <div class="section-head reveal">
           <h2>Small, fast, and thoughtfully crafted</h2>
           <p>Everything you need for daily focus, with zero bloat.</p>
         </div>
         <div class="grid">
-          <article class="card">
+          <article class="card reveal" style="--reveal-delay: 0ms;">
             <div class="card-icon">◎</div>
             <h3>Interactive progress ring</h3>
             <p>Click the yellow list badge to cycle between Today's, Pending, and Completed tasks while keeping overall progress in view.</p>
           </article>
-          <article class="card">
+          <article class="card reveal" style="--reveal-delay: 60ms;">
             <div class="card-icon">⚡</div>
             <h3>Event-driven rendering</h3>
             <p>Built on <code>eframe</code> / <code>egui</code> with zero polling loops. Quietlist only repaints on input, animations, or hotkey events.</p>
           </article>
-          <article class="card">
+          <article class="card reveal" style="--reveal-delay: 120ms;">
             <div class="card-icon">⊞</div>
             <h3>Windows 11 Z-order aware</h3>
             <p>Anchored relative to <code>Progman</code> / <code>SHELLDLL_DefView</code> so <code>Win+D</code> never buries your tasks underneath the desktop.</p>
           </article>
-          <article class="card">
+          <article class="card reveal" style="--reveal-delay: 180ms;">
             <div class="card-icon">⏱</div>
             <h3>Inline time &amp; priority</h3>
             <p>Type <code>Standup 9:00-9:30 !high</code> or <code>Dentist @10:15am</code> directly in quick-add — parsed locally in pure Rust.</p>
           </article>
-          <article class="card">
+          <article class="card reveal" style="--reveal-delay: 240ms;">
             <div class="card-icon">🔒</div>
             <h3>100% offline SQLite</h3>
             <p>Tasks live in <code>%APPDATA%/DesktopTodoWidget/tasks.db</code> in WAL mode with undo delete, archiving, and Markdown export.</p>
           </article>
-          <article class="card">
+          <article class="card reveal" style="--reveal-delay: 300ms;">
             <div class="card-icon">⌘</div>
             <h3>System tray &amp; hotkey</h3>
             <p>Press <code>Ctrl+Alt+Space</code> anywhere to add a task. Customize theme, opacity, size, autostart, or reset position from the tray.</p>
@@ -187,11 +189,11 @@
       </section>
 
       <section class="container section" id="install">
-        <div class="section-head">
+        <div class="section-head reveal">
           <h2>Build from source</h2>
           <p>Requires the stable Rust toolchain on Windows 11.</p>
         </div>
-        <div class="install-box">
+        <div class="install-box reveal" style="--reveal-delay: 100ms;">
           <div class="install-bar">
             <span>PowerShell</span>
             <button class="copy-btn" type="button" id="copyBtn">Copy</button>
@@ -249,12 +251,17 @@ cargo run --release</pre>
         return null;
       }
 
-      function render() {
+      function render(animateRows = false) {
         const doneCount = tasks.filter((t) => t.done).length;
         const total = tasks.length;
         const ratio = total ? doneCount / total : 0;
 
-        doneEl.textContent = String(doneCount);
+        if (doneEl.textContent !== String(doneCount)) {
+          doneEl.textContent = String(doneCount);
+          doneEl.classList.remove("pop");
+          void doneEl.offsetWidth;
+          doneEl.classList.add("pop");
+        }
         totalEl.textContent = "/" + String(total);
         labelEl.textContent = FILTERS[filterIndex].label;
         arcEl.style.strokeDashoffset = String(CIRC * (1 - ratio));
@@ -275,9 +282,10 @@ cargo run --release</pre>
           return;
         }
 
-        shown.forEach((task) => {
+        shown.forEach((task, idx) => {
           const row = document.createElement("div");
-          row.className = "task-row";
+          row.className = "task-row" + (animateRows ? " animate-in" : "");
+          if (animateRows) row.style.animationDelay = idx * 45 + "ms";
 
           const btn = document.createElement("button");
           btn.type = "button";
@@ -287,7 +295,7 @@ cargo run --release</pre>
             '<svg viewBox="0 0 12 12" fill="none"><path d="M2.2 6.3l2.4 2.5L9.8 3.3" stroke="#5ce073" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
           btn.addEventListener("click", () => {
             task.done = !task.done;
-            render();
+            render(false);
           });
 
           const title = document.createElement("span");
@@ -313,7 +321,7 @@ cargo run --release</pre>
 
       filterBtn.addEventListener("click", () => {
         filterIndex = (filterIndex + 1) % FILTERS.length;
-        render();
+        render(true);
       });
 
       addForm.addEventListener("submit", (e) => {
@@ -335,8 +343,36 @@ cargo run --release</pre>
         const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
         tasks.unshift({ id: Date.now(), title, time, done: false, prio });
         taskInput.value = "";
-        render();
+        render(true);
       });
+
+      // Scroll reveal animations
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.14 }
+      );
+      document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+
+      // Subtle 3D tilt on the interactive hero widget
+      const demoWidget = document.getElementById("demoWidget");
+      if (demoWidget && window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+        demoWidget.addEventListener("pointermove", (e) => {
+          const r = demoWidget.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          demoWidget.style.transform = `rotateY(${(px * 6).toFixed(2)}deg) rotateX(${(-py * 6).toFixed(2)}deg)`;
+        });
+        demoWidget.addEventListener("pointerleave", () => {
+          demoWidget.style.transform = "";
+        });
+      }
 
       document.getElementById("copyBtn").addEventListener("click", async () => {
         const text = document.getElementById("buildCmd").textContent;
@@ -348,7 +384,7 @@ cargo run --release</pre>
         } catch {}
       });
 
-      render();
+      render(true);
     </script>
   </body>
 </html>
