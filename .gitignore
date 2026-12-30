@@ -1,0 +1,14 @@
+# Rust build artifacts
+/target
+
+# Local SQLite database & temp files
+*.db
+*.db-shm
+*.db-wal
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
