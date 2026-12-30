@@ -675,101 +675,171 @@ impl TodoWidgetApp {
         ctx.request_repaint();
     }
 
-    fn render_floating_quick_add(&mut self, ctx: &egui::Context, card_rect: Rect) {
+    fn render_floating_quick_add(&mut self, ctx: &egui::Context, _card_rect: Rect) {
         if !self.adding {
             return;
         }
-        // Global Escape always cancels quick-add cleanly.
+        // Global Escape from either viewport closes the popup cleanly.
         if ctx.input(|i| i.key_pressed(Key::Escape)) {
             self.close_quick_add(ctx);
             return;
         }
 
+        let popup_size = [420.0_f32, 136.0_f32];
+        let (px, py) = default_top_right_position(popup_size);
+        // Position comfortably below the top-right widget area (or centered if smaller screen).
+        let popup_pos = if let Some(wp) = self.last_pos {
+            let safe = ensure_on_screen((wp.x, wp.y + self.settings.size.dimensions()[1] + 10.0), popup_size);
+            [safe.0, safe.1]
+        } else {
+            [px, py]
+        };
+
+        let popup_id = egui::ViewportId::from_hash_of("quietlist_add_task_popup");
+        let builder = egui::ViewportBuilder::default()
+            .with_title("New Task")
+            .with_inner_size(popup_size)
+            .with_position(popup_pos)
+            .with_decorations(false)
+            .with_transparent(true)
+            .with_always_on_top()
+            .with_taskbar(false)
+            .with_resizable(false);
+
         let palette = self.palette;
         let input_id = egui::Id::new(QUICK_ADD_ID);
-        let width = (card_rect.width() - 134.0).max(170.0);
-        let anchor = pos2(card_rect.left() + 122.0, card_rect.bottom() - 44.0);
-        let just_opened = self.focus_quick_add;
-        let mut area_rect = Rect::NOTHING;
+        let mut should_submit = false;
         let mut should_close = false;
 
-        egui::Area::new(egui::Id::new("floating_quick_add_area"))
-            .order(egui::Order::Foreground)
-            .fixed_pos(anchor)
-            .show(ctx, |ui| {
-                let frame_resp = egui::Frame::new()
-                    .fill(palette.toast_bg)
-                    .stroke(Stroke::new(
-                        1.0_f32,
-                        Self::scale_alpha(palette.badge_yellow, 0.65),
-                    ))
-                    .corner_radius(CornerRadius::same(11))
-                    .inner_margin(Margin::symmetric(8, 5))
-                    .show(ui, |ui| {
-                        ui.set_width(width - 16.0);
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 5.0;
-                            if priority_flag_button(ui, palette, self.draft_priority).clicked() {
-                                self.draft_priority = self.draft_priority.next();
-                                ctx.request_repaint();
-                            }
+        ctx.show_viewport_immediate(popup_id, builder, |popup_ctx, _class| {
+            palette.apply(popup_ctx);
 
+            if popup_ctx.input(|i| i.viewport().close_requested())
+                || popup_ctx.input(|i| i.key_pressed(Key::Escape))
+            {
+                should_close = true;
+            }
+
+            let rect = popup_ctx.screen_rect().shrink(2.0);
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(popup_ctx, |ui| {
+                    ui.painter().rect(
+                        rect,
+                        CornerRadius::same(18),
+                        Color32::from_rgba_unmultiplied(32, 33, 38, 250),
+                        Stroke::new(1.0_f32, palette.card_border),
+                        egui::StrokeKind::Inside,
+                    );
+
+                    let inner = rect.shrink2(egui::vec2(18.0, 14.0));
+                    let mut inner_ui = ui.new_child(
+                        egui::UiBuilder::new()
+                            .max_rect(inner)
+                            .layout(Layout::top_down(Align::Min)),
+                    );
+
+                    // Header row: title + close button.
+                    inner_ui.horizontal(|ui| {
+                        ui.label(
+                            RichText::new("New Task")
+                                .size(13.5)
+                                .strong()
+                                .color(palette.text_primary),
+                        );
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("×").size(15.0).color(palette.text_secondary),
+                                    )
+                                    .frame(false),
+                                )
+                                .on_hover_text("Cancel (Esc)")
+                                .clicked()
+                            {
+                                should_close = true;
+                            }
+                            ui.add_space(6.0);
+                            ui.label(
+                                RichText::new("Esc to cancel")
+                                    .size(10.5)
+                                    .color(Self::scale_alpha(palette.text_secondary, 0.7)),
+                            );
+                        });
+                    });
+
+                    inner_ui.add_space(10.0);
+
+                    // Spacious task input field.
+                    egui::Frame::new()
+                        .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 14))
+                        .stroke(Stroke::new(
+                            1.0_f32,
+                            Self::scale_alpha(palette.badge_yellow, 0.55),
+                        ))
+                        .corner_radius(CornerRadius::same(10))
+                        .inner_margin(Margin::symmetric(10, 7))
+                        .show(&mut inner_ui, |ui| {
                             let resp = ui.add(
                                 TextEdit::singleline(&mut self.draft_title)
                                     .id(input_id)
                                     .frame(false)
                                     .hint_text(
-                                        RichText::new("Task… (9:00-9:30 !high)")
-                                            .size(11.8)
+                                        RichText::new("What needs to be done?  (e.g. Call 2pm !high)")
+                                            .size(12.5)
                                             .color(palette.text_secondary),
                                     )
-                                    .font(FontId::proportional(12.5))
+                                    .font(FontId::proportional(13.5))
                                     .text_color(palette.text_primary)
-                                    .desired_width((ui.available_width() - 36.0).max(56.0)),
+                                    .desired_width(ui.available_width()),
                             );
-
-                            let add_clicked = submit_arrow_button(ui, palette).clicked();
-
-                            let cancel_clicked = ui
-                                .add(
-                                    egui::Button::new(
-                                        RichText::new("×").size(13.5).color(palette.text_secondary),
-                                    )
-                                    .frame(false),
-                                )
-                                .on_hover_text("Cancel (Esc)")
-                                .clicked();
-
                             if self.focus_quick_add {
                                 resp.request_focus();
                                 self.focus_quick_add = false;
                             }
+                            if popup_ctx.input(|i| i.key_pressed(Key::Enter)) {
+                                should_submit = true;
+                            }
+                        });
 
-                            let enter_pressed = ctx.input(|i| i.key_pressed(Key::Enter));
-                            if cancel_clicked {
-                                should_close = true;
-                            } else if add_clicked
-                                || ((resp.has_focus() || resp.lost_focus()) && enter_pressed)
-                            {
-                                self.submit_quick_add(ctx);
+                    inner_ui.add_space(10.0);
+
+                    // Bottom bar: priority selector + live parsed time chip + submit arrow button.
+                    let preview = parse_quick_add(&self.draft_title, self.draft_priority);
+                    inner_ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        if priority_flag_button(ui, palette, self.draft_priority).clicked() {
+                            self.draft_priority = self.draft_priority.next();
+                            popup_ctx.request_repaint();
+                        }
+                        if let Some(tm) = &preview.scheduled_time {
+                            ui.label(
+                                RichText::new(tm)
+                                    .size(11.0)
+                                    .color(palette.badge_yellow),
+                            );
+                        } else {
+                            ui.label(
+                                RichText::new(self.draft_priority.label())
+                                    .size(11.0)
+                                    .color(palette.text_secondary),
+                            );
+                        }
+
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if submit_arrow_button(ui, palette).clicked() {
+                                should_submit = true;
                             }
                         });
                     });
-                area_rect = frame_resp.response.rect;
-            });
+                });
+        });
 
-        // Clicking anywhere outside the quick-add box cancels and closes it cleanly.
-        let clicked_outside = !just_opened
-            && ctx.input(|i| {
-                i.pointer.primary_pressed()
-                    && i.pointer
-                        .interact_pos()
-                        .map(|p| !area_rect.contains(p))
-                        .unwrap_or(false)
-            });
-
-        if should_close || clicked_outside {
+        if should_close {
             self.close_quick_add(ctx);
+        } else if should_submit {
+            self.submit_quick_add(ctx);
         }
     }
 
