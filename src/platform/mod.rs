@@ -12,5 +12,6 @@ pub use system::{
 pub use tray::{TrayAction, TrayController, TrayInitialState};
 pub use window::{
     apply_dwm_appearance, apply_widget_window_style, set_window_visible_and_focus,
+    style_popup_window_by_title,
 };
 pub use zorder::{set_dwm_dark_flag, take_hotkey_pressed, ZOrderManager};

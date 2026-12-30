@@ -15,8 +15,8 @@ use crate::core::{
 use crate::platform::{
     apply_dwm_appearance, apply_widget_window_style, default_top_right_position, ensure_on_screen,
     is_autostart_enabled, is_system_dark_mode, set_autostart_enabled, set_dwm_dark_flag,
-    set_window_visible_and_focus, take_hotkey_pressed, window::extract_hwnd, TrayAction,
-    TrayController, TrayInitialState, ZOrderManager,
+    set_window_visible_and_focus, style_popup_window_by_title, take_hotkey_pressed,
+    window::extract_hwnd, TrayAction, TrayController, TrayInitialState, ZOrderManager,
 };
 
 use super::theme::{load_system_fonts, Palette, CARD_RADIUS, ROW_RADIUS};
@@ -715,6 +715,7 @@ impl TodoWidgetApp {
 
         ctx.show_viewport_immediate(popup_id, builder, |popup_ctx, _class| {
             palette.apply(popup_ctx);
+            style_popup_window_by_title("New Task", CARD_RADIUS as f32, palette.is_dark);
 
             if popup_ctx.input(|i| i.viewport().close_requested())
                 || popup_ctx.input(|i| i.key_pressed(Key::Escape))
@@ -790,45 +791,46 @@ impl TodoWidgetApp {
                             ui.horizontal(|ui| {
                                 ui.spacing_mut().item_spacing.x = 7.0;
 
-                                // Small clickable priority capsule on the left side of the typing area.
-                                let (prio_label, prio_tint) = match self.draft_priority {
-                                    Priority::None => ("Prio", palette.text_secondary),
-                                    Priority::Low => ("Low", Color32::from_rgb(94, 168, 255)),
-                                    Priority::Medium => ("Med", Color32::from_rgb(242, 174, 48)),
-                                    Priority::High => ("High", Color32::from_rgb(255, 98, 98)),
-                                };
-                                let capsule_bg = Color32::from_rgba_unmultiplied(
-                                    prio_tint.r(),
-                                    prio_tint.g(),
-                                    prio_tint.b(),
-                                    if self.draft_priority == Priority::None {
-                                        26
-                                    } else {
-                                        44
-                                    },
-                                );
-                                let capsule_border = Color32::from_rgba_unmultiplied(
-                                    prio_tint.r(),
-                                    prio_tint.g(),
-                                    prio_tint.b(),
-                                    if self.draft_priority == Priority::None {
-                                        60
-                                    } else {
-                                        120
-                                    },
-                                );
+                                // High-contrast clickable priority capsule on the left side.
+                                let (prio_label, prio_bg, prio_border, prio_text) =
+                                    match self.draft_priority {
+                                        Priority::None => (
+                                            "Prio",
+                                            Color32::from_rgba_unmultiplied(255, 255, 255, 24),
+                                            Color32::from_rgba_unmultiplied(255, 255, 255, 58),
+                                            palette.text_secondary,
+                                        ),
+                                        Priority::Low => (
+                                            "Low",
+                                            Color32::from_rgba_unmultiplied(64, 148, 255, 88),
+                                            Color32::from_rgba_unmultiplied(120, 185, 255, 165),
+                                            Color32::from_rgb(232, 244, 255),
+                                        ),
+                                        Priority::Medium => (
+                                            "Med",
+                                            Color32::from_rgba_unmultiplied(238, 162, 32, 92),
+                                            Color32::from_rgba_unmultiplied(255, 198, 92, 165),
+                                            Color32::from_rgb(255, 244, 220),
+                                        ),
+                                        Priority::High => (
+                                            "High",
+                                            Color32::from_rgba_unmultiplied(235, 76, 76, 98),
+                                            Color32::from_rgba_unmultiplied(255, 130, 130, 175),
+                                            Color32::from_rgb(255, 234, 234),
+                                        ),
+                                    };
                                 let cap_resp = egui::Frame::new()
-                                    .fill(capsule_bg)
-                                    .stroke(Stroke::new(1.0_f32, capsule_border))
+                                    .fill(prio_bg)
+                                    .stroke(Stroke::new(1.0_f32, prio_border))
                                     .corner_radius(CornerRadius::same(99))
-                                    .inner_margin(Margin::symmetric(7, 2))
+                                    .inner_margin(Margin::symmetric(8, 2))
                                     .show(ui, |ui| {
                                         ui.add(
                                             egui::Label::new(
                                                 RichText::new(prio_label)
                                                     .size(10.5)
                                                     .strong()
-                                                    .color(prio_tint),
+                                                    .color(prio_text),
                                             )
                                             .sense(Sense::click()),
                                         )

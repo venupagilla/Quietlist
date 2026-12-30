@@ -19,11 +19,14 @@ mod imp {
         DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMSBT_NONE,
         DWMWCP_DONOTROUND,
     };
+    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
+    use windows::Win32::UI::HiDpi::GetDpiForWindow;
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetWindowLongPtrW, IsWindowVisible, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos,
-        ShowWindow, GWL_EXSTYLE, GWL_STYLE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
-        SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOW, WS_CAPTION, WS_EX_APPWINDOW,
-        WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_THICKFRAME,
+        FindWindowW, GetClientRect, GetWindowLongPtrW, IsWindowVisible, SetForegroundWindow,
+        SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, GWL_STYLE, SWP_FRAMECHANGED,
+        SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOW, WS_CAPTION,
+        WS_EX_APPWINDOW, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP,
+        WS_THICKFRAME,
     };
 
     #[inline]
@@ -113,6 +116,43 @@ mod imp {
         }
     }
 
+    /// Clips the secondary "New Task" popup window to a crisp rounded pill matching the main
+    /// widget and hides it from the taskbar/Alt-Tab (prevents opaque black corner boxes).
+    pub fn style_popup_window_by_title(title: &str, radius_dp: f32, is_dark: bool) {
+        use windows::core::HSTRING;
+        let wide = HSTRING::from(title);
+        unsafe {
+            let Ok(hwnd) = FindWindowW(None, &wide) else {
+                return;
+            };
+            if hwnd.0.is_null() {
+                return;
+            }
+            let raw = hwnd.0 as isize;
+            let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            let new_ex = (ex_style & !(WS_EX_APPWINDOW.0 as isize)) | (WS_EX_TOOLWINDOW.0 as isize);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_ex);
+            apply_dwm_appearance(raw, is_dark);
+
+            let mut rc = windows::Win32::Foundation::RECT::default();
+            if GetClientRect(hwnd, &mut rc).is_ok() {
+                let w = rc.right - rc.left;
+                let h = rc.bottom - rc.top;
+                if w > 0 && h > 0 {
+                    let dpi = GetDpiForWindow(hwnd);
+                    let scale = if dpi > 0 { dpi as f32 / 96.0 } else { 1.0 };
+                    let inset = (2.0 * scale).round() as i32;
+                    let ellipse = (radius_dp * 2.0 * scale).round() as i32;
+                    let rgn =
+                        CreateRoundRectRgn(inset, inset, w - inset + 1, h - inset + 1, ellipse, ellipse);
+                    if !rgn.0.is_null() {
+                        let _ = SetWindowRgn(hwnd, rgn, true);
+                    }
+                }
+            }
+        }
+    }
+
     /// Toggles visibility directly on the Win32 `HWND` and returns the new visible state.
     pub fn toggle_window_visible(raw_hwnd: isize) -> bool {
         let hwnd = to_hwnd(raw_hwnd);
@@ -130,6 +170,7 @@ mod imp {
     pub fn apply_widget_window_style(_raw_hwnd: isize, _is_dark: bool) {}
     pub fn apply_dwm_appearance(_raw_hwnd: isize, _is_dark: bool) {}
     pub fn set_window_visible_and_focus(_raw_hwnd: isize, _visible: bool, _focus: bool) {}
+    pub fn style_popup_window_by_title(_title: &str, _radius_dp: f32, _is_dark: bool) {}
     pub fn toggle_window_visible(_raw_hwnd: isize) -> bool {
         true
     }
@@ -137,5 +178,5 @@ mod imp {
 
 pub use imp::{
     apply_dwm_appearance, apply_widget_window_style, set_window_visible_and_focus,
-    toggle_window_visible,
+    style_popup_window_by_title, toggle_window_visible,
 };
