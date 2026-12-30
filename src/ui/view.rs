@@ -602,7 +602,7 @@ impl TodoWidgetApp {
                 .layout(Layout::top_down(Align::Min)),
         );
 
-        // Interactive progress ring badge + subtle `+` add button right beside it.
+        // Interactive progress ring badge + always-visible subtle `+` add button right beside it.
         child.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
             let tip = format!(
@@ -617,23 +617,23 @@ impl TodoWidgetApp {
                 ctx.request_repaint();
             }
 
-            if self.card_hovered || self.adding || self.tasks.is_empty() {
-                let (plus_rect, _) =
-                    ui.allocate_exact_size(egui::vec2(24.0, 24.0), Sense::hover());
-                if add_circle_button_at(
-                    ui,
-                    plus_rect,
-                    palette,
-                    egui::Id::new("left_header_add_btn"),
-                )
-                .clicked()
-                {
-                    self.adding = !self.adding;
-                    if self.adding {
-                        self.focus_quick_add = true;
-                    }
-                    ctx.request_repaint();
+            let (plus_rect, _) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), Sense::hover());
+            if add_circle_button_at(
+                ui,
+                plus_rect,
+                palette,
+                egui::Id::new("left_header_add_btn"),
+            )
+            .clicked()
+            {
+                self.adding = !self.adding;
+                if self.adding {
+                    self.focus_quick_add = true;
+                } else {
+                    self.draft_title.clear();
+                    self.draft_priority = Priority::None;
                 }
+                ctx.request_repaint();
             }
         });
 
@@ -667,20 +667,37 @@ impl TodoWidgetApp {
         );
     }
 
+    fn close_quick_add(&mut self, ctx: &egui::Context) {
+        self.adding = false;
+        self.draft_title.clear();
+        self.draft_priority = Priority::None;
+        ctx.memory_mut(|m| m.surrender_focus(egui::Id::new(QUICK_ADD_ID)));
+        ctx.request_repaint();
+    }
+
     fn render_floating_quick_add(&mut self, ctx: &egui::Context, card_rect: Rect) {
         if !self.adding {
             return;
         }
+        // Global Escape always cancels quick-add cleanly.
+        if ctx.input(|i| i.key_pressed(Key::Escape)) {
+            self.close_quick_add(ctx);
+            return;
+        }
+
         let palette = self.palette;
         let input_id = egui::Id::new(QUICK_ADD_ID);
         let width = (card_rect.width() - 134.0).max(170.0);
         let anchor = pos2(card_rect.left() + 122.0, card_rect.bottom() - 44.0);
+        let just_opened = self.focus_quick_add;
+        let mut area_rect = Rect::NOTHING;
+        let mut should_close = false;
 
         egui::Area::new(egui::Id::new("floating_quick_add_area"))
             .order(egui::Order::Foreground)
             .fixed_pos(anchor)
             .show(ctx, |ui| {
-                egui::Frame::new()
+                let frame_resp = egui::Frame::new()
                     .fill(palette.toast_bg)
                     .stroke(Stroke::new(
                         1.0_f32,
@@ -708,7 +725,7 @@ impl TodoWidgetApp {
                                     )
                                     .font(FontId::proportional(12.5))
                                     .text_color(palette.text_primary)
-                                    .desired_width((ui.available_width() - 20.0).max(60.0)),
+                                    .desired_width((ui.available_width() - 36.0).max(56.0)),
                             );
 
                             let add_clicked = ui
@@ -718,6 +735,17 @@ impl TodoWidgetApp {
                                     )
                                     .frame(false),
                                 )
+                                .on_hover_text("Add task (Enter)")
+                                .clicked();
+
+                            let cancel_clicked = ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("×").size(13.5).color(palette.text_secondary),
+                                    )
+                                    .frame(false),
+                                )
+                                .on_hover_text("Cancel (Esc)")
                                 .clicked();
 
                             if self.focus_quick_add {
@@ -725,21 +753,32 @@ impl TodoWidgetApp {
                                 self.focus_quick_add = false;
                             }
 
-                            let active_or_just_left = resp.has_focus() || resp.lost_focus();
-                            let esc_pressed = ctx.input(|i| i.key_pressed(Key::Escape));
                             let enter_pressed = ctx.input(|i| i.key_pressed(Key::Enter));
-
-                            if active_or_just_left && esc_pressed {
-                                self.adding = false;
-                                self.draft_title.clear();
-                                resp.surrender_focus();
-                                ctx.request_repaint();
-                            } else if add_clicked || (active_or_just_left && enter_pressed) {
+                            if cancel_clicked {
+                                should_close = true;
+                            } else if add_clicked
+                                || ((resp.has_focus() || resp.lost_focus()) && enter_pressed)
+                            {
                                 self.submit_quick_add(ctx);
                             }
                         });
                     });
+                area_rect = frame_resp.response.rect;
             });
+
+        // Clicking anywhere outside the quick-add box cancels and closes it cleanly.
+        let clicked_outside = !just_opened
+            && ctx.input(|i| {
+                i.pointer.primary_pressed()
+                    && i.pointer
+                        .interact_pos()
+                        .map(|p| !area_rect.contains(p))
+                        .unwrap_or(false)
+            });
+
+        if should_close || clicked_outside {
+            self.close_quick_add(ctx);
+        }
     }
 
     fn render_floating_toast(&mut self, ctx: &egui::Context, card_rect: Rect) {
