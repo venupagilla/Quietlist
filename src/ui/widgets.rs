@@ -2,8 +2,6 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 use eframe::egui::{self, pos2, vec2, Color32, CornerRadius, Sense, Stroke, Ui};
 
-use crate::core::Priority;
-
 use super::theme::Palette;
 
 /// Circular progress ring wrapping the iconic yellow list badge.
@@ -287,36 +285,6 @@ pub fn delete_icon_button(ui: &mut Ui, palette: Palette) -> egui::Response {
         Stroke::new(1.3_f32, color),
     );
     response.on_hover_text("Delete task")
-}
-
-/// Priority flag toggle button inside the quick-add input bar.
-pub fn priority_flag_button(ui: &mut Ui, palette: Palette, priority: Priority) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
-    let painter = ui.painter();
-    if response.hovered() {
-        painter.rect_filled(rect, CornerRadius::same(5), palette.surface_hover);
-    }
-    let color = Palette::priority_color(priority).unwrap_or(palette.text_secondary);
-    let c = rect.center();
-    let pole_x = c.x - 2.8;
-    painter.line_segment(
-        [pos2(pole_x, c.y + 4.4), pos2(pole_x, c.y - 4.4)],
-        Stroke::new(1.3_f32, color),
-    );
-    let flag_pts = vec![
-        pos2(pole_x, c.y - 4.2),
-        pos2(pole_x + 6.4, c.y - 1.9),
-        pos2(pole_x, c.y + 0.6),
-    ];
-    if priority == Priority::None {
-        painter.add(egui::Shape::closed_line(flag_pts, Stroke::new(1.1_f32, color)));
-    } else {
-        painter.add(egui::Shape::convex_polygon(flag_pts, color, Stroke::NONE));
-    }
-    response.on_hover_text(format!(
-        "Priority: {} (click to cycle, or type !high / !med / !low)",
-        priority.label()
-    ))
 }
 
 fn lerp_u8(a: u8, b: u8, t: f32) -> u8 {

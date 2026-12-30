@@ -22,7 +22,7 @@ use crate::platform::{
 use super::theme::{load_system_fonts, Palette, CARD_RADIUS, ROW_RADIUS};
 use super::widgets::{
     add_circle_button_at, circular_checkbox, delete_icon_button, drag_handle_at, page_dots,
-    priority_flag_button, progress_list_badge, submit_arrow_button,
+    progress_list_badge, submit_arrow_button,
 };
 
 const QUICK_ADD_ID: &str = "quick_add_input";
@@ -685,15 +685,17 @@ impl TodoWidgetApp {
             return;
         }
 
-        let popup_size = [420.0_f32, 136.0_f32];
-        let (px, py) = default_top_right_position(popup_size);
-        // Position comfortably below the top-right widget area (or centered if smaller screen).
-        let popup_pos = if let Some(wp) = self.last_pos {
-            let safe = ensure_on_screen((wp.x, wp.y + self.settings.size.dimensions()[1] + 10.0), popup_size);
-            [safe.0, safe.1]
+        let widget_dims = self.settings.size.dimensions();
+        let popup_size = [widget_dims[0], 96.0_f32];
+        let (default_x, default_y) = default_top_right_position(widget_dims);
+        // Align horizontally with the exact left edge and width of the main widget.
+        let (anchor_x, anchor_y) = if let Some(wp) = self.last_pos {
+            (wp.x, wp.y + widget_dims[1] + 8.0)
         } else {
-            [px, py]
+            (default_x, default_y + widget_dims[1] + 8.0)
         };
+        let safe = ensure_on_screen((anchor_x, anchor_y), popup_size);
+        let popup_pos = [safe.0, safe.1];
 
         let popup_id = egui::ViewportId::from_hash_of("quietlist_add_task_popup");
         let builder = egui::ViewportBuilder::default()
@@ -732,26 +734,35 @@ impl TodoWidgetApp {
                         egui::StrokeKind::Inside,
                     );
 
-                    let inner = rect.shrink2(egui::vec2(18.0, 14.0));
+                    let inner = rect.shrink2(egui::vec2(14.0, 12.0));
                     let mut inner_ui = ui.new_child(
                         egui::UiBuilder::new()
                             .max_rect(inner)
                             .layout(Layout::top_down(Align::Min)),
                     );
 
-                    // Header row: title + close button.
+                    // Header row: title + parsed time preview + close button.
+                    let preview = parse_quick_add(&self.draft_title, self.draft_priority);
                     inner_ui.horizontal(|ui| {
                         ui.label(
                             RichText::new("New Task")
-                                .size(13.5)
+                                .size(12.5)
                                 .strong()
                                 .color(palette.text_primary),
                         );
+                        if let Some(tm) = &preview.scheduled_time {
+                            ui.add_space(6.0);
+                            ui.label(
+                                RichText::new(tm)
+                                    .size(10.8)
+                                    .color(palette.badge_yellow),
+                            );
+                        }
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if ui
                                 .add(
                                     egui::Button::new(
-                                        RichText::new("×").size(15.0).color(palette.text_secondary),
+                                        RichText::new("×").size(14.5).color(palette.text_secondary),
                                     )
                                     .frame(false),
                                 )
@@ -760,79 +771,112 @@ impl TodoWidgetApp {
                             {
                                 should_close = true;
                             }
-                            ui.add_space(6.0);
+                            ui.add_space(4.0);
                             ui.label(
-                                RichText::new("Esc to cancel")
-                                    .size(10.5)
-                                    .color(Self::scale_alpha(palette.text_secondary, 0.7)),
+                                RichText::new("Esc")
+                                    .size(10.0)
+                                    .color(Self::scale_alpha(palette.text_secondary, 0.65)),
                             );
                         });
                     });
 
-                    inner_ui.add_space(10.0);
+                    inner_ui.add_space(8.0);
 
-                    // Spacious task input field.
+                    // Single clean input row: [Priority capsule] [Text input...] [→]
                     egui::Frame::new()
                         .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 14))
                         .stroke(Stroke::new(
                             1.0_f32,
                             Self::scale_alpha(palette.badge_yellow, 0.55),
                         ))
-                        .corner_radius(CornerRadius::same(10))
-                        .inner_margin(Margin::symmetric(10, 7))
+                        .corner_radius(CornerRadius::same(11))
+                        .inner_margin(Margin::symmetric(7, 6))
                         .show(&mut inner_ui, |ui| {
-                            let resp = ui.add(
-                                TextEdit::singleline(&mut self.draft_title)
-                                    .id(input_id)
-                                    .frame(false)
-                                    .hint_text(
-                                        RichText::new("What needs to be done?  (e.g. Call 2pm !high)")
-                                            .size(12.5)
-                                            .color(palette.text_secondary),
-                                    )
-                                    .font(FontId::proportional(13.5))
-                                    .text_color(palette.text_primary)
-                                    .desired_width(ui.available_width()),
-                            );
-                            if self.focus_quick_add {
-                                resp.request_focus();
-                                self.focus_quick_add = false;
-                            }
-                            if popup_ctx.input(|i| i.key_pressed(Key::Enter)) {
-                                should_submit = true;
-                            }
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 7.0;
+
+                                // Small clickable priority capsule on the left side of the typing area.
+                                let (prio_label, prio_tint) = match self.draft_priority {
+                                    Priority::None => ("Prio", palette.text_secondary),
+                                    Priority::Low => ("Low", Color32::from_rgb(94, 168, 255)),
+                                    Priority::Medium => ("Med", Color32::from_rgb(242, 174, 48)),
+                                    Priority::High => ("High", Color32::from_rgb(255, 98, 98)),
+                                };
+                                let capsule_bg = Color32::from_rgba_unmultiplied(
+                                    prio_tint.r(),
+                                    prio_tint.g(),
+                                    prio_tint.b(),
+                                    if self.draft_priority == Priority::None {
+                                        26
+                                    } else {
+                                        44
+                                    },
+                                );
+                                let capsule_border = Color32::from_rgba_unmultiplied(
+                                    prio_tint.r(),
+                                    prio_tint.g(),
+                                    prio_tint.b(),
+                                    if self.draft_priority == Priority::None {
+                                        60
+                                    } else {
+                                        120
+                                    },
+                                );
+                                let cap_resp = egui::Frame::new()
+                                    .fill(capsule_bg)
+                                    .stroke(Stroke::new(1.0_f32, capsule_border))
+                                    .corner_radius(CornerRadius::same(99))
+                                    .inner_margin(Margin::symmetric(7, 2))
+                                    .show(ui, |ui| {
+                                        ui.add(
+                                            egui::Label::new(
+                                                RichText::new(prio_label)
+                                                    .size(10.5)
+                                                    .strong()
+                                                    .color(prio_tint),
+                                            )
+                                            .sense(Sense::click()),
+                                        )
+                                    })
+                                    .inner;
+                                let cap_resp = cap_resp
+                                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                    .on_hover_text("Click to cycle priority");
+                                if cap_resp.clicked() {
+                                    self.draft_priority = self.draft_priority.next();
+                                    popup_ctx.request_repaint();
+                                }
+
+                                // Text input filling the middle cleanly.
+                                let resp = ui.add(
+                                    TextEdit::singleline(&mut self.draft_title)
+                                        .id(input_id)
+                                        .frame(false)
+                                        .hint_text(
+                                            RichText::new("Add a task… (9:00-9:30)")
+                                                .size(12.5)
+                                                .color(palette.text_secondary),
+                                        )
+                                        .font(FontId::proportional(13.0))
+                                        .text_color(palette.text_primary)
+                                        .desired_width((ui.available_width() - 26.0).max(80.0)),
+                                );
+                                if self.focus_quick_add {
+                                    resp.request_focus();
+                                    self.focus_quick_add = false;
+                                }
+                                if popup_ctx.input(|i| i.key_pressed(Key::Enter)) {
+                                    should_submit = true;
+                                }
+
+                                // Green arrow submit button pinned to the right end of the input box.
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    if submit_arrow_button(ui, palette).clicked() {
+                                        should_submit = true;
+                                    }
+                                });
+                            });
                         });
-
-                    inner_ui.add_space(10.0);
-
-                    // Bottom bar: priority selector + live parsed time chip + submit arrow button.
-                    let preview = parse_quick_add(&self.draft_title, self.draft_priority);
-                    inner_ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
-                        if priority_flag_button(ui, palette, self.draft_priority).clicked() {
-                            self.draft_priority = self.draft_priority.next();
-                            popup_ctx.request_repaint();
-                        }
-                        if let Some(tm) = &preview.scheduled_time {
-                            ui.label(
-                                RichText::new(tm)
-                                    .size(11.0)
-                                    .color(palette.badge_yellow),
-                            );
-                        } else {
-                            ui.label(
-                                RichText::new(self.draft_priority.label())
-                                    .size(11.0)
-                                    .color(palette.text_secondary),
-                            );
-                        }
-
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if submit_arrow_button(ui, palette).clicked() {
-                                should_submit = true;
-                            }
-                        });
-                    });
                 });
         });
 
